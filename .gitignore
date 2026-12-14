@@ -1,0 +1,9 @@
+node_modules/
+dist/
+.env
+.env.local
+data/settings.json
+data/tree.json
+data/audio/
+*.log
+.DS_Store

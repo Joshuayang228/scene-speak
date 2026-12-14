@@ -1,0 +1,320 @@
+﻿@import "tailwindcss";
+
+:root {
+  /* 圆角 / 动效 / 字体（全主题共享） */
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 16px;
+  --radius-xl: 22px;
+  --radius-full: 9999px;
+  --radius-interactive: var(--radius-md);
+  --radius-control: var(--radius-interactive);
+  --radius-input: var(--radius-interactive);
+  --radius-card: var(--radius-lg);
+  --radius-overlay: var(--radius-xl);
+  --radius-pill: var(--radius-full);
+  --motion-fast: 150ms;
+  --motion-normal: 220ms;
+  --motion-slow: 280ms;
+  --motion-ease: ease;
+
+  /* 层级阶梯（唯一事实源，禁止手写 z-[60] / z-[9999] 等魔法数字） */
+  --z-base: 1;
+  --z-sticky: 20;
+  --z-floating: 30;
+  --z-drawer: 40;
+  --z-popover: 60;
+  --z-modal: 80;
+  --z-overlay-select: 90;
+  --z-toast: 100;
+
+  --font-ui: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB",
+    "Microsoft YaHei", "Noto Sans SC", sans-serif;
+  --font-display: "Iowan Old Style", "Palatino Linotype", Palatino, "Songti SC", "Noto Serif SC", Georgia, serif;
+  --font-mono: ui-monospace, SFMono-Regular, Consolas, "Liberation Mono", monospace;
+
+  /* 文字角色：以 html 全局字号（sm=14px / md=15px / lg=16px）为缩放基准 */
+  --type-title: 1rem;
+  --type-body: calc(1rem * 14 / 15);
+  --type-control: calc(1rem * 13 / 15);
+  --type-caption: calc(1rem * 12 / 15);
+  --type-meta: calc(1rem * 11 / 15);
+  --line-height-title: 1.5;
+  --line-height-body: 1.75;
+  --line-height-control: 1.6;
+  --line-height-caption: 1.6;
+  --line-height-meta: 1.5;
+
+  /* 默认回退色板（与默认浅色主题 porcelain-blue 保持一致） */
+  color-scheme: light;
+  --bg-primary: #edf3f6;
+  --bg-secondary: #dfe9ee;
+  --bg-tertiary: #dfe9ee;
+  --bg-inset: #dfe9ee;
+  --text-primary: #182a33;
+  --text-secondary: #657881;
+  --text-muted: #657881;
+  --border-color: #c7d8df;
+  --border-subtle: #c7d8df;
+  --input-bg: #fbfcfd;
+  --input-border: #c7d8df;
+  --accent: #216f8b;
+  --accent-emphasis: #17586f;
+  --accent-subtle: color-mix(in srgb, #216f8b 12%, transparent);
+  --accent-fg: #216f8b;
+  --success: #2b806f;
+  --warning: #9a6b2e;
+  --danger: #b34e58;
+  --sidebar-bg: #dfe9ee;
+  --sidebar-hover: color-mix(in srgb, #182a33 7%, transparent);
+  --sidebar-active: color-mix(in srgb, #216f8b 12%, transparent);
+  --card-bg: #fbfcfd;
+  --card-border: #c7d8df;
+  --dropdown-bg: #fbfcfd;
+  --footer-bg: #edf3f6;
+  --hover-overlay: color-mix(in srgb, #182a33 7%, transparent);
+  --scroll-btn-bg: #fbfcfd;
+  --status-bar-bg: #dfe9ee;
+}
+
+html {
+  font-family: var(--font-ui);
+  font-size: 15px;
+}
+html[data-font-scale="sm"] {
+  font-size: 14px;
+}
+html[data-font-scale="md"] {
+  font-size: 15px;
+}
+html[data-font-scale="lg"] {
+  font-size: 16px;
+}
+
+/* ==================== Foundation 原语核心样式契约 ==================== */
+
+.foundation-action-button,
+.foundation-button,
+.foundation-icon-button {
+  border-radius: var(--radius-control);
+}
+.foundation-action-button:focus,
+.foundation-button:focus {
+  outline: none;
+}
+.foundation-action-button:focus-visible,
+.foundation-button:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--accent) 32%, transparent);
+}
+
+.foundation-text-field {
+  transition: border-color var(--motion-fast) var(--motion-ease),
+    box-shadow var(--motion-fast) var(--motion-ease);
+}
+.foundation-text-field:focus-visible {
+  outline: none;
+  border-color: color-mix(in srgb, var(--accent) 45%, var(--border-color));
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 10%, transparent);
+}
+.foundation-text-field-outlined {
+  background: var(--input-bg);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-input);
+}
+.foundation-text-field-outlined:focus-visible {
+  box-shadow: none;
+}
+.foundation-text-field-outlined[aria-invalid="true"] {
+  border-color: color-mix(in srgb, var(--danger) 65%, var(--border-color));
+}
+.foundation-text-field-embedded,
+.foundation-text-field-embedded:focus-visible {
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+}
+
+[data-shape="card"] {
+  border-radius: var(--radius-card);
+}
+[role="dialog"]:not(.inset-0) {
+  border-radius: var(--radius-overlay);
+}
+[data-foundation="tabs"][data-tab-variant="surface"] > [role="presentation"] {
+  border: 1px solid transparent;
+  border-radius: var(--radius-control);
+}
+[data-foundation="tabs"][data-tab-variant="surface"] > [role="presentation"][data-active="true"] {
+  border-color: var(--border-color);
+}
+
+.workspace-subtoolbar {
+  height: 44px;
+  border-color: transparent;
+  background: color-mix(in srgb, var(--bg-secondary) 52%, var(--bg-primary));
+}
+
+.theme-input {
+  background: var(--input-bg);
+  color: var(--text-primary);
+  border-color: var(--input-border);
+  border-radius: var(--radius-md);
+}
+.theme-input:focus {
+  outline: none;
+  border-color: color-mix(in srgb, var(--accent) 45%, var(--input-border));
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 10%, transparent);
+}
+.theme-input::placeholder {
+  color: var(--text-muted);
+}
+
+/* Lucide 图标默认线宽收细至 1.7（显式指定非 2 线宽不受影响） */
+.lucide:not([stroke-width]),
+.lucide[stroke-width="2"] {
+  stroke-width: 1.7;
+}
+
+/* ==================== 浮层与折叠动效 ==================== */
+
+@keyframes motion-popover-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+.motion-popover {
+  animation: motion-popover-in var(--motion-fast) var(--motion-ease);
+  transform-origin: top left;
+}
+
+@keyframes motion-disclosure-in {
+  from {
+    opacity: 0;
+    transform: translateY(-2px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+.motion-disclosure {
+  animation: motion-disclosure-in var(--motion-fast) var(--motion-ease);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .motion-popover,
+  .motion-disclosure {
+    animation: none !important;
+  }
+}
+
+/* ==================== 四套正式语义主题 ==================== */
+
+[data-theme="porcelain-blue"] {
+  color-scheme: light; --bg-primary:#edf3f6; --bg-secondary:#dfe9ee; --bg-tertiary:#dfe9ee; --bg-inset:#dfe9ee;
+  --text-primary:#182a33; --text-secondary:#657881; --text-muted:#657881; --border-color:#c7d8df; --border-subtle:#c7d8df;
+  --input-bg:#fbfcfd; --input-border:#c7d8df; --accent:#216f8b; --accent-emphasis:#17586f; --accent-fg:#216f8b;
+  --accent-subtle:color-mix(in srgb,#216f8b 12%,transparent); --success:#2b806f; --warning:#9a6b2e; --danger:#b34e58;
+  --sidebar-bg:#dfe9ee; --sidebar-hover:color-mix(in srgb,#182a33 7%,transparent); --sidebar-active:color-mix(in srgb,#216f8b 12%,transparent);
+  --card-bg:#fbfcfd; --card-border:#c7d8df; --dropdown-bg:#fbfcfd; --footer-bg:#edf3f6; --hover-overlay:color-mix(in srgb,#182a33 7%,transparent); --scroll-btn-bg:#fbfcfd; --status-bar-bg:#dfe9ee;
+}
+[data-theme="yao-stone"] {
+  color-scheme: dark; --bg-primary:#111318; --bg-secondary:#1a1d24; --bg-tertiary:#1a1d24; --bg-inset:#1a1d24;
+  --text-primary:#f1eee8; --text-secondary:#9b9da5; --text-muted:#9b9da5; --border-color:#343946; --border-subtle:#343946;
+  --input-bg:#222631; --input-border:#343946; --accent:#c6a878; --accent-emphasis:#dfc18a; --accent-fg:#c6a878;
+  --accent-subtle:color-mix(in srgb,#c6a878 12%,transparent); --success:#67b58a; --warning:#d39a57; --danger:#e27d76;
+  --sidebar-bg:#1a1d24; --sidebar-hover:color-mix(in srgb,#f1eee8 7%,transparent); --sidebar-active:color-mix(in srgb,#c6a878 12%,transparent);
+  --card-bg:#222631; --card-border:#343946; --dropdown-bg:#222631; --footer-bg:#111318; --hover-overlay:color-mix(in srgb,#f1eee8 7%,transparent); --scroll-btn-bg:#222631; --status-bar-bg:#1a1d24;
+}
+[data-theme="song-smoke"] {
+  color-scheme: light; --bg-primary:#f2f5f1; --bg-secondary:#e5ece6; --bg-tertiary:#e5ece6; --bg-inset:#e5ece6;
+  --text-primary:#24332d; --text-secondary:#6e7d74; --text-muted:#6e7d74; --border-color:#cbd9cf; --border-subtle:#cbd9cf;
+  --input-bg:#fafcf9; --input-border:#cbd9cf; --accent:#317b66; --accent-emphasis:#256653; --accent-fg:#317b66;
+  --accent-subtle:color-mix(in srgb,#317b66 12%,transparent); --success:#2e8061; --warning:#a87539; --danger:#b94e48;
+  --sidebar-bg:#e5ece6; --sidebar-hover:color-mix(in srgb,#24332d 7%,transparent); --sidebar-active:color-mix(in srgb,#317b66 12%,transparent);
+  --card-bg:#fafcf9; --card-border:#cbd9cf; --dropdown-bg:#fafcf9; --footer-bg:#f2f5f1; --hover-overlay:color-mix(in srgb,#24332d 7%,transparent); --scroll-btn-bg:#fafcf9; --status-bar-bg:#e5ece6;
+}
+[data-theme="deep-plum"] {
+  color-scheme: dark; --bg-primary:#201922; --bg-secondary:#2b2130; --bg-tertiary:#2b2130; --bg-inset:#2b2130;
+  --text-primary:#f4edf4; --text-secondary:#bca8bc; --text-muted:#bca8bc; --border-color:#50384f; --border-subtle:#50384f;
+  --input-bg:#382839; --input-border:#50384f; --accent:#c26b8e; --accent-emphasis:#dc7fa4; --accent-fg:#c26b8e;
+  --accent-subtle:color-mix(in srgb,#c26b8e 12%,transparent); --success:#79b89d; --warning:#d3a163; --danger:#e4888d;
+  --sidebar-bg:#2b2130; --sidebar-hover:color-mix(in srgb,#f4edf4 7%,transparent); --sidebar-active:color-mix(in srgb,#c26b8e 12%,transparent);
+  --card-bg:#382839; --card-border:#50384f; --dropdown-bg:#382839; --footer-bg:#201922; --hover-overlay:color-mix(in srgb,#f4edf4 7%,transparent); --scroll-btn-bg:#382839; --status-bar-bg:#2b2130;
+}
+
+/* ==================== 通用滚动条语义类（对齐 my-agent 全局滚动条基线） ==================== */
+
+/**
+ * 全局滚动条统一基线：
+ * - 静止透明、滚动或指针进入右侧热区时柔和显现（--sb-alpha 平滑淡入/淡出），隐藏 Windows 上下箭头；
+ * - 严禁与 scrollbar-width: thin 混写，避免 Chromium 121+ 忽略 ::-webkit-scrollbar 样式。
+ */
+@property --sb-alpha {
+  syntax: "<percentage>";
+  inherits: true;
+  initial-value: 0%;
+}
+
+*::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+*::-webkit-scrollbar-track {
+  background: transparent;
+}
+*::-webkit-scrollbar-thumb {
+  background-color: color-mix(in srgb, var(--text-muted) var(--sb-alpha), transparent);
+  background-clip: content-box;
+  border: 3px solid transparent;
+  border-radius: var(--radius-full);
+}
+[data-scrolling="true"] {
+  --sb-alpha: 24%;
+  transition: --sb-alpha var(--motion-fast) var(--motion-ease);
+}
+[data-scrolling="idle"] {
+  --sb-alpha: 0%;
+  transition: --sb-alpha var(--motion-slow) var(--motion-ease);
+}
+*::-webkit-scrollbar-thumb:hover {
+  background-color: color-mix(in srgb, var(--text-muted) 44%, transparent);
+  border-width: 1px;
+}
+*::-webkit-scrollbar-thumb:active {
+  background-color: color-mix(in srgb, var(--text-muted) 58%, transparent);
+  border-width: 1px;
+}
+*::-webkit-scrollbar-button {
+  display: none;
+  width: 0;
+  height: 0;
+}
+
+.scrollbar-stable {
+  scrollbar-gutter: stable;
+}
+.scrollbar-hover {
+  overscroll-behavior: contain;
+}
+.scrollbar-always::-webkit-scrollbar-thumb {
+  background: color-mix(in srgb, var(--text-muted) 22%, transparent);
+}
+.scrollbar-always::-webkit-scrollbar-thumb:hover {
+  background: color-mix(in srgb, var(--text-muted) 28%, transparent);
+}
+.no-scrollbar {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none !important;
+  width: 0 !important;
+  height: 0 !important;
+}

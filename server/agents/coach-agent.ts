@@ -1,0 +1,125 @@
+import { z } from 'zod'
+import {
+  CoachSummaryGapSchema,
+  type CoachMessage,
+  type CoachSummaryGap,
+  type ExpressionItem,
+} from '../../shared/types.js'
+import { chatComplete, chatCompleteJson } from '../llm/client.js'
+import { loadPrimaryLLMConfig } from '../llm/config-factory.js'
+import { CHINESE_PLAIN_BASELINE, ENGLISH_SPOKEN_BASELINE } from '../prompts/baseline.js'
+import { DEFAULT_DATA_DIR } from '../storage/json-store.js'
+
+/**
+ * 陪练 Agent（专职纯语音情景口语对练，无联网、无任何存储写入权限）
+ * 设计意图：围绕选中的物理场景或意图开展 3~5 轮自然短对话；
+ * 支持开启 crossScenario（故意换一个相似新场景，逼大脑跨分支直接触达旧表达）。
+ */
+
+export async function generateCoachReply(
+  input: {
+    scopeLabel: string
+    expressions: ExpressionItem[]
+    history: CoachMessage[]
+    userUtterance?: string
+    crossScenario?: boolean
+  },
+  dataDir: string = DEFAULT_DATA_DIR,
+): Promise<{ reply: string; turnIndex: number; suggestedEnd: boolean }> {
+  const config = await loadPrimaryLLMConfig(dataDir)
+  const userTurns =
+    input.history.filter((m) => m.role === 'user').length + (input.userUtterance ? 1 : 0)
+
+  const modePrompt = input.crossScenario
+    ? `Setting: Start a FRESH, natural everyday chat in a different casual setting related to "${input.scopeLabel}" so the learner reacts on instinct.`
+    : `Setting: A natural, real-life conversation in the scenario "${input.scopeLabel}".`
+
+  const wrapUpHint =
+    userTurns >= 4
+      ? '\n- This is the final turn: react naturally to what the user just said, then wrap up and say goodbye casually so the chat ends smoothly.'
+      : ''
+
+  const systemPrompt = `You are a real native-English speaking partner (friend, colleague, or local) in a short 3-to-5-turn spoken conversation.
+${modePrompt}
+
+${ENGLISH_SPOKEN_BASELINE}
+
+Strict conversation rules:
+- FIRST AND FOREMOST, directly respond to the specific content of what the user JUST said. Never ignore their message or force them onto a canned script.
+- NEVER repeat a greeting, question, or topic you already asked in earlier turns. Always move the conversation forward naturally.
+- Reply ONLY in natural spoken English (1 to 2 short sentences max).
+- No grammar explanations, no Chinese, no bullet points, no emojis.${wrapUpHint}`
+
+  // 始终保留开场 user 触发句，保证严格的 system → user → assistant → user 交替，避免模型上下文失焦
+  const messages: Array<{ role: 'system' | 'user' | 'assistant'; content: string }> = [
+    { role: 'system', content: systemPrompt },
+    {
+      role: 'user',
+      content: 'Start the conversation naturally with 1 short, vivid opening line.',
+    },
+  ]
+
+  for (const msg of input.history) {
+    messages.push({
+      role: msg.role === 'coach' ? 'assistant' : 'user',
+      content: msg.text,
+    })
+  }
+  if (input.userUtterance) {
+    messages.push({ role: 'user', content: input.userUtterance })
+  }
+
+  const reply = await chatComplete({
+    config,
+    messages,
+    temperature: 0.7,
+  })
+
+  return {
+    reply,
+    turnIndex: userTurns,
+    suggestedEnd: userTurns >= 4,
+  }
+}
+
+const CoachSummaryResultSchema = z.object({
+  overallFeedback: z.string().min(1),
+  gaps: z.array(CoachSummaryGapSchema).max(4),
+})
+
+export async function summarizeCoachSession(
+  input: { scopeLabel: string; history: CoachMessage[] },
+  dataDir: string = DEFAULT_DATA_DIR,
+): Promise<{ overallFeedback: string; gaps: CoachSummaryGap[] }> {
+  const config = await loadPrimaryLLMConfig(dataDir)
+  const transcript = input.history
+    .map((m) => `${m.role === 'coach' ? 'Partner' : 'Learner'}: ${m.text}`)
+    .join('\n')
+
+  return chatCompleteJson(
+    {
+      config,
+      temperature: 0.3,
+      messages: [
+        {
+          role: 'system',
+          content: `你是务实的英语口语复盘教练。阅读这段刚结束的纯语音情景对练记录，给出：
+1. overallFeedback：1 句具体直白的简体中文点评（指出哪里自然或哪里略显生硬，说完就停）；
+2. gaps：最多 3 条用户说得卡壳、偏书面/中式或可以更地道的地方（如果表现很自然，可返回空数组或 1 条进阶替换）。
+每条 gap 包含 {"whatYouSaid":"用户原话","naturalWay":"更地道的真人口语整句","reason":"一句大白话说明差别"}。
+
+${ENGLISH_SPOKEN_BASELINE}
+
+${CHINESE_PLAIN_BASELINE}
+
+严格返回 JSON：{"overallFeedback":"...","gaps":[...]}`,
+        },
+        {
+          role: 'user',
+          content: `场景范围：${input.scopeLabel}\n对话记录：\n${transcript}`,
+        },
+      ],
+    },
+    CoachSummaryResultSchema,
+  )
+}

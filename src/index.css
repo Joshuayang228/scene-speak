@@ -1,0 +1,21 @@
+@import "./styles/tokens.css";
+
+html,
+body {
+  margin: 0;
+  background-color: var(--bg-primary);
+  color: var(--text-primary);
+  -webkit-font-smoothing: antialiased;
+}
+
+#root {
+  padding-top: env(safe-area-inset-top);
+  padding-bottom: env(safe-area-inset-bottom);
+  box-sizing: border-box;
+  height: 100dvh;
+}
+
+/* Lucide 图标统一纤细线宽 1.7（对齐 L2 UI Foundation 规范） */
+svg.lucide {
+  stroke-width: 1.7;
+}

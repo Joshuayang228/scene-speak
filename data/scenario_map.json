@@ -1,0 +1,165 @@
+{
+  "version": 1,
+  "categories": [
+    {
+      "id": "cat-personal-social",
+      "name": "日常社交",
+      "description": "CEFR 个人生活域 · 人际关系与社交往来",
+      "scenarios": [
+        {
+          "id": "sc-social-bump-into",
+          "name": "熟人偶遇寒暄",
+          "description": "偶遇熟人或同事：随口打招呼 → 回应近况并反问 → 顺口聊两句 → 体面告别",
+          "priority": 1
+        },
+        {
+          "id": "sc-social-first-meet",
+          "name": "初次认识新朋友",
+          "description": "结识新朋友或新同事：自然开场自我介绍 → 找共同话题接话 → 礼貌互动 → 留联系方式收尾",
+          "priority": 1
+        },
+        {
+          "id": "sc-social-grab-meal",
+          "name": "约朋友吃饭",
+          "description": "约人吃饭喝一杯：提议见面 → 问对方何时有空 → 敲定地点时间 → 确认到时候见",
+          "priority": 1
+        },
+        {
+          "id": "sc-social-decline",
+          "name": "婉拒邀约",
+          "description": "抽不开身婉拒邀请：先表达想去 → 委婉说明走不开 → 提议改天再约 → 礼貌致谢收尾",
+          "priority": 2
+        },
+        {
+          "id": "sc-social-running-late",
+          "name": "迟到道歉",
+          "description": "赴约迟到：提前告知并报预计时间 → 见面真诚道歉 → 承接对方体谅 → 自然进入正题",
+          "priority": 2
+        }
+      ]
+    },
+    {
+      "id": "cat-personal-daily",
+      "name": "日常与兴趣",
+      "description": "CEFR 个人生活域 · 日常起居、休闲娱乐与身心状态",
+      "scenarios": [
+        {
+          "id": "sc-hobby-weekend",
+          "name": "聊周末怎么过",
+          "description": "聊周末安排与经历：问对方周末干嘛了 → 说自己在家休息或出门逛 → 顺势接一句感受 → 自然转场",
+          "priority": 1
+        },
+        {
+          "id": "sc-hobby-movies",
+          "name": "聊电影和剧集",
+          "description": "聊影视作品：聊最近刷的剧或电影 → 说说喜欢或吐槽的点 → 顺手安利一部 → 问对方最近在看啥",
+          "priority": 2
+        },
+        {
+          "id": "sc-hobby-food",
+          "name": "聊美食和探店",
+          "description": "聊吃喝探店：聊最近吃到的好馆子 → 形容口味和推荐菜 → 聊彼此饮食偏好 → 约着下次去尝",
+          "priority": 2
+        },
+        {
+          "id": "sc-hobby-fitness",
+          "name": "聊运动和健身",
+          "description": "聊运动习惯：聊平时做什么运动 → 聊坚持的动力或偷懒借口 → 交流装备或路线 → 互相打气",
+          "priority": 3
+        },
+        {
+          "id": "sc-hobby-ai",
+          "name": "聊最近用的 AI",
+          "description": "聊 AI 工具与效率：分享最近在试的新工具 → 举个实际省事的例子 → 聊好不好用或坑点 → 问对方怎么用",
+          "priority": 2
+        },
+        {
+          "id": "sc-daily-unwind",
+          "name": "聊累了与解压",
+          "description": "跟朋友聊近况与疲惫：自然说最近有点累 → 聊聊怎么放松放空 → 接住对方关心或安慰 → 轻松收尾",
+          "priority": 2
+        }
+      ]
+    },
+    {
+      "id": "cat-public-service",
+      "name": "公共出行与消费",
+      "description": "CEFR 公共生活域 · 餐饮、购物、交通出行与住宿服务",
+      "scenarios": [
+        {
+          "id": "sc-life-coffee",
+          "name": "咖啡店点单",
+          "description": "咖啡店点单：自然点饮品 → 提少冰/换奶等定制要求 → 问有没有推荐或小食 → 礼貌买单取走",
+          "priority": 1
+        },
+        {
+          "id": "sc-life-restaurant",
+          "name": "餐厅点餐买单",
+          "description": "餐厅用餐：入座看菜单让推荐 → 点菜并说明忌口 → 用餐中加东西 → 叫服务员买单打包",
+          "priority": 1
+        },
+        {
+          "id": "sc-life-shopping",
+          "name": "逛街试穿购物",
+          "description": "逛店购物：婉拒导购说先随便看看 → 问有没有其他尺码颜色 → 试穿后礼貌决定买或不买 → 结账",
+          "priority": 2
+        },
+        {
+          "id": "sc-life-taxi",
+          "name": "打车出行",
+          "description": "打车与网约车：上车确认目的地 → 沟通路线或空调 → 提醒在前方合适位置停 → 道谢下车",
+          "priority": 2
+        },
+        {
+          "id": "sc-life-directions",
+          "name": "问路指路",
+          "description": "问路与确认方向：礼貌拦人问路 → 确认步行距离或换乘 → 听懂后复述确认 → 表达感谢",
+          "priority": 3
+        },
+        {
+          "id": "sc-life-hotel",
+          "name": "酒店入住退房",
+          "description": "酒店前台沟通：报预订办理入住 → 确认早餐/Wi-Fi或提房间要求 → 咨询寄存行李 → 礼貌退房",
+          "priority": 2
+        }
+      ]
+    },
+    {
+      "id": "cat-work",
+      "name": "职场沟通",
+      "description": "CEFR 职场生活域 · 项目协作、求助、跟进与会议讨论",
+      "scenarios": [
+        {
+          "id": "sc-work-project",
+          "name": "聊手头项目",
+          "description": "聊最近在忙的工作：简洁交代当前项目 → 说明卡点或进展 → 聊下一步计划 → 礼貌收尾",
+          "priority": 1
+        },
+        {
+          "id": "sc-work-ask-help",
+          "name": "找同事求助",
+          "description": "请人搭把手：先问现在方不方便 → 一句话讲清需要帮什么 → 听完建议确认理解 → 真诚道谢",
+          "priority": 1
+        },
+        {
+          "id": "sc-work-followup",
+          "name": "跟进工作进度",
+          "description": "礼貌催进度：温和询问进展 → 确认阻塞点或是否需要协助 → 敲定明确时间点 → 致谢收尾",
+          "priority": 2
+        },
+        {
+          "id": "sc-work-pushback",
+          "name": "礼貌推掉加塞",
+          "description": "面对临时加活：先确认事情优先级 → 客观说明手头已排满 → 给出替代时间或方案 → 达成共识",
+          "priority": 2
+        },
+        {
+          "id": "sc-work-meeting",
+          "name": "开会表达观点",
+          "description": "会议讨论方案：先肯定对方有道理 → 礼貌引出不同角度 → 补充理由或例子 → 推动对齐结论",
+          "priority": 2
+        }
+      ]
+    }
+  ]
+}
