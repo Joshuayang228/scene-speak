@@ -871,7 +871,7 @@ export function SettingsModal({ onClose }: { onClose: () => void }) {
               </SettingRow>
 
               <div className="border-t pt-3.5" style={{ borderColor: 'var(--border-subtle)' }}>
-                <SettingRow label="学习语种（按语种独立分库）">
+                <SettingRow label="学习语种">
                   <SelectField
                     aria-label="学习语种"
                     value={form.targetLanguage ?? 'en'}

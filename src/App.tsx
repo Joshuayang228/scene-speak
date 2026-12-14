@@ -6,6 +6,7 @@ import {
   ActionButton,
   EmptyState,
   IconButton,
+  PopoverSurface,
   SegmentedControl,
   SurfaceCard,
   TextField,
@@ -34,8 +35,7 @@ import {
 
 const HomeIcon = APP_ICONS.home
 const ComposeIcon = APP_ICONS.compose
-const EditIcon = APP_ICONS.edit
-const DeleteIcon = APP_ICONS.delete
+const MoreIcon = APP_ICONS.more
 const SearchIcon = APP_ICONS.search
 const CloseIcon = APP_ICONS.close
 const MenuIcon = APP_ICONS.menu
@@ -99,6 +99,7 @@ export default function App() {
   // 全局搜索、仅看待巩固筛选与当前场景管理状态
   const [searchQuery, setSearchQuery] = useState('')
   const [onlyLearning, setOnlyLearning] = useState(false)
+  const [sceneMenuOpen, setSceneMenuOpen] = useState(false)
   const [renamingNode, setRenamingNode] = useState(false)
   const [renameDraft, setRenameDraft] = useState('')
   const [confirmDeleteNode, setConfirmDeleteNode] = useState(false)
@@ -196,31 +197,28 @@ export default function App() {
     return parent ? `${parent.name} / ${node.name}` : node.name
   }
 
-  const visibleExpressions = useMemo<ExpressionItem[]>(() => {
-    let list = tree.expressions
-
+  const scopedExpressions = useMemo<ExpressionItem[]>(() => {
     if (viewMode === 'scenario' && selectedNodeId) {
       const subtreeIds = getSubtreeNodeIds(selectedNodeId)
-      list = list.filter((e) => subtreeIds.has(e.scenarioNodeId))
-    } else if (viewMode === 'intent' && selectedIntentCategory) {
-      list = list.filter((e) => e.intent?.category === selectedIntentCategory)
-    } else {
-      list = []
+      return tree.expressions.filter((e) => subtreeIds.has(e.scenarioNodeId))
     }
+    if (viewMode === 'intent' && selectedIntentCategory) {
+      return tree.expressions.filter((e) => e.intent?.category === selectedIntentCategory)
+    }
+    return []
+  }, [tree.expressions, tree.nodes, viewMode, selectedNodeId, selectedIntentCategory])
 
+  const hasMasteredInScope = useMemo(
+    () => scopedExpressions.some((e) => e.mastery === 'mastered'),
+    [scopedExpressions],
+  )
+
+  const visibleExpressions = useMemo<ExpressionItem[]>(() => {
     if (onlyLearning) {
-      list = list.filter((e) => e.mastery !== 'mastered')
+      return scopedExpressions.filter((e) => e.mastery !== 'mastered')
     }
-
-    return list
-  }, [
-    tree.expressions,
-    tree.nodes,
-    viewMode,
-    selectedNodeId,
-    selectedIntentCategory,
-    onlyLearning,
-  ])
+    return scopedExpressions
+  }, [scopedExpressions, onlyLearning])
 
   const searchResults = useMemo(() => {
     const q = searchQuery.trim().toLowerCase()
@@ -408,42 +406,43 @@ export default function App() {
           </button>
         </div>
 
-        {/* 侧栏全局搜索：按目标语/中文情境/备选说法实时检索 */}
-        <div className="px-2.5 pt-3 pb-2 md:pt-0">
-          <div
-            className="flex items-center gap-1.5 rounded-[var(--radius-md)] border px-2.5 py-1.5"
-            style={{
-              borderColor: 'var(--border-subtle)',
-              backgroundColor: 'var(--card-bg)',
-            }}
-          >
-            <SearchIcon size={14} className="shrink-0" style={{ color: 'var(--text-muted)' }} />
-            <input
-              type="text"
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="搜索已学表达..."
-              aria-label="搜索已学表达"
-              className="min-w-0 flex-1 bg-transparent text-[13.5px] outline-none sm:text-[12.5px]"
-              style={{ color: 'var(--text-primary)' }}
-            />
-            {searchQuery && (
-              <button
-                type="button"
-                aria-label="清空搜索"
-                onClick={() => setSearchQuery('')}
-                className="cursor-pointer p-0.5 transition-opacity hover:opacity-75"
-                style={{ color: 'var(--text-muted)' }}
-              >
-                <CloseIcon size={13} />
-              </button>
-            )}
+        {/* 侧栏全局搜索：仅在库内有表达时展示，无边框轻底融入侧栏 */}
+        {tree.expressions.length > 0 && (
+          <div className="px-2.5 pt-3 pb-2 md:pt-0">
+            <div
+              className="flex items-center gap-1.5 rounded-[var(--radius-md)] px-2.5 py-1.5"
+              style={{
+                backgroundColor: 'color-mix(in srgb, var(--bg-tertiary) 55%, transparent)',
+              }}
+            >
+              <SearchIcon size={14} className="shrink-0" style={{ color: 'var(--text-muted)' }} />
+              <input
+                type="text"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder="搜索表达..."
+                aria-label="搜索已学表达"
+                className="min-w-0 flex-1 bg-transparent text-[13.5px] outline-none sm:text-[12.5px]"
+                style={{ color: 'var(--text-primary)' }}
+              />
+              {searchQuery && (
+                <button
+                  type="button"
+                  aria-label="清空搜索"
+                  onClick={() => setSearchQuery('')}
+                  className="cursor-pointer p-0.5 transition-opacity hover:opacity-75"
+                  style={{ color: 'var(--text-muted)' }}
+                >
+                  <CloseIcon size={13} />
+                </button>
+              )}
+            </div>
           </div>
-        </div>
+        )}
 
         {/* 视角切换：与侧栏等宽的柔和轻底双列切换，避免与上方按钮形成双胶囊打架 */}
         {!searchQuery.trim() && (
-        <div className="px-2.5 pb-2">
+        <div className={`px-2.5 pb-2 ${tree.expressions.length === 0 ? 'pt-3 md:pt-0' : ''}`}>
           <div
             role="group"
             aria-label="目录视角"
@@ -823,7 +822,7 @@ export default function App() {
                   ]}
                 />
 
-                <div className="flex items-center gap-3.5">
+                <div className="flex items-center gap-3">
                   <button
                     type="button"
                     onClick={() => {
@@ -833,7 +832,7 @@ export default function App() {
                     className="cursor-pointer py-1 text-[14px] transition-opacity hover:opacity-80 sm:py-0 sm:text-[12px]"
                     style={{ color: 'var(--text-secondary)' }}
                   >
-                    导入语料
+                    导入
                   </button>
                   <button
                     type="button"
@@ -1046,59 +1045,89 @@ export default function App() {
                         {visibleExpressions.length}
                       </span>
                       {viewMode === 'scenario' && selectedNodeId && (
-                        <>
+                        <div className="relative">
                           <IconButton
-                            label="重命名场景"
-                            title="重命名场景"
+                            label="更多场景操作"
+                            title="更多操作"
                             size={28}
                             onClick={() => {
-                              setRenameDraft(activeScopeTitle)
+                              setSceneMenuOpen((v) => !v)
                               setConfirmDeleteNode(false)
-                              setRenamingNode(true)
                             }}
                             style={{ color: 'var(--text-muted)' }}
                           >
-                            <EditIcon size={13} />
+                            <MoreIcon size={15} />
                           </IconButton>
-                          {confirmDeleteNode ? (
-                            <div className="flex items-center gap-1">
-                              <ActionButton variant="plain" onClick={() => setConfirmDeleteNode(false)}>
-                                取消
-                              </ActionButton>
-                              <ActionButton tone="danger" onClick={handleDeleteActiveNode}>
-                                确认删除
-                              </ActionButton>
-                            </div>
-                          ) : (
-                            <IconButton
-                              label="删除场景"
-                              title="删除场景"
-                              size={28}
-                              onClick={() => setConfirmDeleteNode(true)}
-                              style={{ color: 'var(--text-muted)' }}
-                            >
-                              <DeleteIcon size={13} />
-                            </IconButton>
+                          {sceneMenuOpen && (
+                            <>
+                              <div
+                                className="fixed inset-0"
+                                style={{ zIndex: 'var(--z-popover)' }}
+                                onClick={() => {
+                                  setSceneMenuOpen(false)
+                                  setConfirmDeleteNode(false)
+                                }}
+                              />
+                              <PopoverSurface
+                                open
+                                className="absolute left-0 top-8 min-w-[132px] p-1"
+                                style={{ zIndex: 'calc(var(--z-popover) + 1)' }}
+                              >
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    setSceneMenuOpen(false)
+                                    setRenameDraft(activeScopeTitle)
+                                    setRenamingNode(true)
+                                  }}
+                                  className="flex w-full cursor-pointer items-center rounded-[var(--radius-sm)] px-2.5 py-1.5 text-left text-[12.5px] transition-colors hover:bg-[var(--hover-overlay)]"
+                                  style={{ color: 'var(--text-primary)' }}
+                                >
+                                  重命名场景
+                                </button>
+                                {scopedExpressions.length >= 6 && (
+                                  <button
+                                    type="button"
+                                    onClick={() => {
+                                      setSceneMenuOpen(false)
+                                      setRefactorTarget({
+                                        id: selectedNodeId,
+                                        name: nodeMap.get(selectedNodeId)?.name ?? '',
+                                      })
+                                    }}
+                                    className="flex w-full cursor-pointer items-center rounded-[var(--radius-sm)] px-2.5 py-1.5 text-left text-[12.5px] transition-colors hover:bg-[var(--hover-overlay)]"
+                                    style={{ color: 'var(--text-primary)' }}
+                                  >
+                                    整理分类
+                                  </button>
+                                )}
+                                {confirmDeleteNode ? (
+                                  <button
+                                    type="button"
+                                    onClick={() => {
+                                      setSceneMenuOpen(false)
+                                      handleDeleteActiveNode()
+                                    }}
+                                    className="flex w-full cursor-pointer items-center rounded-[var(--radius-sm)] px-2.5 py-1.5 text-left text-[12.5px] font-medium transition-colors hover:bg-[var(--hover-overlay)]"
+                                    style={{ color: 'var(--danger)' }}
+                                  >
+                                    确认删除？
+                                  </button>
+                                ) : (
+                                  <button
+                                    type="button"
+                                    onClick={() => setConfirmDeleteNode(true)}
+                                    className="flex w-full cursor-pointer items-center rounded-[var(--radius-sm)] px-2.5 py-1.5 text-left text-[12.5px] transition-colors hover:bg-[var(--hover-overlay)]"
+                                    style={{ color: 'var(--danger)' }}
+                                  >
+                                    删除场景
+                                  </button>
+                                )}
+                              </PopoverSurface>
+                            </>
                           )}
-                        </>
+                        </div>
                       )}
-                      {viewMode === 'scenario' &&
-                        selectedNodeId &&
-                        visibleExpressions.length >= 6 && (
-                          <button
-                            type="button"
-                            onClick={() =>
-                              setRefactorTarget({
-                                id: selectedNodeId,
-                                name: nodeMap.get(selectedNodeId)?.name ?? '',
-                              })
-                            }
-                            className="shrink-0 cursor-pointer text-[12px] transition-opacity hover:opacity-80"
-                            style={{ color: 'var(--text-muted)' }}
-                          >
-                            整理分类
-                          </button>
-                        )}
                     </>
                   )}
                 </div>
@@ -1148,13 +1177,15 @@ export default function App() {
                     盲听
                   </ActionButton>
 
-                  <ActionButton
-                    size="md"
-                    tone={onlyLearning ? 'accent' : 'neutral'}
-                    onClick={() => setOnlyLearning((v) => !v)}
-                  >
-                    待巩固
-                  </ActionButton>
+                  {(hasMasteredInScope || onlyLearning) && (
+                    <ActionButton
+                      size="md"
+                      tone={onlyLearning ? 'accent' : 'neutral'}
+                      onClick={() => setOnlyLearning((v) => !v)}
+                    >
+                      待巩固
+                    </ActionButton>
+                  )}
                 </div>
               )}
               </div>
