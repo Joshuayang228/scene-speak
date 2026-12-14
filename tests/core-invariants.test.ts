@@ -21,8 +21,10 @@ import { listUnlitScenarios } from '../server/services/recommendation-service.js
 import {
   addExpressionsBatch,
   applyRefactorPlan,
+  deleteScenarioNode,
   ensureScenarioPath,
   promoteVariantToPrimary,
+  updateExpressionContent,
   updateExpressionMastery,
 } from '../server/services/tree-service.js'
 import { buildTtsCacheKey, patchStreamingWavHeader } from '../server/services/tts-service.js'
@@ -265,5 +267,42 @@ describe('核心领域不变量与安全门禁', () => {
     const fixed = patchStreamingWavHeader(buf)
     expect(fixed.readUInt32LE(4)).toBe(92)
     expect(fixed.readUInt32LE(40)).toBe(56)
+  })
+
+  it('表达编辑保留原 ID 与掌握状态；场景删除级联清理子树节点与表达', async () => {
+    const { scenarioNode } = await ensureScenarioPath(
+      { parentName: '日常社交', scenarioName: '测试场景' },
+      tmpDir,
+    )
+    const draft: GeneratedExpressionDraft = {
+      situation: '点拿铁',
+      primaryText: 'Could I get a latte?',
+      variants: [{ text: 'One latte, please.', toneHint: '更简短' }],
+      intent: null,
+      structure: { englishNote: '', logicItems: [], forwardChunks: [] },
+    }
+    const { added } = await addExpressionsBatch(scenarioNode.id, [draft], tmpDir)
+    const exprId = added[0].id
+    await updateExpressionMastery(exprId, 'mastered', tmpDir)
+
+    const updated = await updateExpressionContent(
+      exprId,
+      {
+        situation: '修改后情境',
+        primaryText: 'Could I get a flat white?',
+        variants: [{ text: 'One flat white, please.', toneHint: '更简短' }],
+      },
+      tmpDir,
+    )
+    const afterEdit = updated.expressions.find((e) => e.id === exprId)!
+    expect(afterEdit.situation).toBe('修改后情境')
+    expect(afterEdit.primaryText).toBe('Could I get a flat white?')
+    expect(afterEdit.mastery).toBe('mastered')
+    expect(afterEdit.variants).toHaveLength(1)
+
+    const parentNode = updated.nodes.find((n) => n.parentId === null)!
+    const afterDelete = await deleteScenarioNode(parentNode.id, tmpDir)
+    expect(afterDelete.nodes).toHaveLength(0)
+    expect(afterDelete.expressions).toHaveLength(0)
   })
 })

@@ -5,12 +5,14 @@ import {
   CaptureSuggestionSchema,
   DIFF_LOGIC_TAGS,
   ExpressionStructureSchema,
+  ExtractCorpusResultSchema,
   GeneratedExpressionDraftSchema,
   RefactorPlanSchema,
   SAME_LOGIC_TAG,
   normalizeIntentCategory,
   type CaptureSuggestion,
   type ExpressionStructure,
+  type ExtractCorpusResult,
   type GeneratedExpressionDraft,
   type LogicTag,
   type RefactorPlan,
@@ -369,4 +371,93 @@ ${CHINESE_PLAIN_BASELINE}
 
   const normalized = normalizeDraft({ structure: raw }) as { structure: ExpressionStructure }
   return ExpressionStructureSchema.parse(normalized.structure)
+}
+
+/**
+ * 从外部语料（美剧台词 / 播客字幕 / 文章段落）批量提炼 3~6 条高价值地道口语表达
+ */
+export async function extractCorpusExpressions(
+  corpusText: string,
+  tree: TreeStoreData,
+  dataDir = DEFAULT_DATA_DIR,
+): Promise<ExtractCorpusResult> {
+  const config = await loadPrimaryLLMConfig(dataDir)
+  const existingNodesSummary = tree.nodes.map((n) => ({
+    id: n.id,
+    name: n.name,
+    parentId: n.parentId,
+  }))
+
+  const raw = await chatCompleteJson(
+    {
+      config,
+      temperature: 0.4,
+      messages: [
+        {
+          role: 'system',
+          content: `${GARDENER_STYLE_RULES}
+任务：阅读用户粘贴的外部语料（可能是美剧台词、播客转录或英文段落），从中提炼 3~6 条最值得背下来直接开口用的地道口语整句，并判断它们最适合归入哪个物理场景。
+- 优先提炼高频、自然、可直接复用的整句（避免过于生僻的专有名词或书面长难句）。
+- 若现有场景树里已有合适子场景，将 existingScenarioNodeId 填为其 id，并同时填好 suggestedParentName 和 suggestedScenarioName；否则 existingScenarioNodeId 填 null 并给出合适的大场景名和子场景名。
+严格返回 JSON：
+{
+  "suggestedParentName": "大场景名",
+  "suggestedScenarioName": "子场景名",
+  "existingScenarioNodeId": null,
+  "drafts": [
+    {
+      "situation": "...",
+      "primaryText": "...",
+      "variants": [{"text":"...","toneHint":"..."}],
+      "intent": null,
+      "structure": {
+        "englishNote": "",
+        "logicItems": [],
+        "logicTip": "...",
+        "forwardChunks": [{"chunk":"...","role":"..."}]
+      }
+    }
+  ]
+}`,
+        },
+        {
+          role: 'user',
+          content: JSON.stringify({
+            corpusText: corpusText.slice(0, 4000),
+            existingNodes: existingNodesSummary,
+          }),
+        },
+      ],
+    },
+    z.unknown(),
+  )
+
+  const obj = (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown>
+  const existingId =
+    typeof obj.existingScenarioNodeId === 'string' && obj.existingScenarioNodeId.trim()
+      ? obj.existingScenarioNodeId.trim()
+      : null
+  const matchedNode = existingId ? tree.nodes.find((n) => n.id === existingId) : undefined
+  const matchedParent = matchedNode?.parentId
+    ? tree.nodes.find((n) => n.id === matchedNode.parentId)
+    : undefined
+  const rawDrafts = Array.isArray(obj.drafts)
+    ? obj.drafts
+    : Array.isArray(obj.expressions)
+      ? obj.expressions
+      : []
+
+  return ExtractCorpusResultSchema.parse({
+    existingScenarioNodeId: matchedNode ? matchedNode.id : null,
+    suggestedParentName:
+      (typeof obj.suggestedParentName === 'string' && obj.suggestedParentName.trim()) ||
+      matchedParent?.name ||
+      matchedNode?.name ||
+      '日常与兴趣',
+    suggestedScenarioName:
+      (typeof obj.suggestedScenarioName === 'string' && obj.suggestedScenarioName.trim()) ||
+      matchedNode?.name ||
+      '语料精选',
+    drafts: rawDrafts.slice(0, 6).map(normalizeDraft),
+  })
 }

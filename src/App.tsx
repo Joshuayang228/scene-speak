@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type ChangeEvent } from 'react'
+import { useEffect, useMemo, useRef, useState, type ChangeEvent, type KeyboardEvent } from 'react'
 import type { CaptureSuggestion, ExpressionItem, MapMicroScenario } from '../shared/types'
 import { APP_ICONS } from './shared/icon-registry'
 import { ExpressionCard } from './components/ExpressionCard'
@@ -12,6 +12,7 @@ import {
 } from './components/foundation'
 import {
   CaptureModal,
+  CorpusImportModal,
   LightUpScenarioModal,
   RefactorModal,
   ScenarioMapDrawer,
@@ -27,6 +28,10 @@ import {
 
 const HomeIcon = APP_ICONS.home
 const ComposeIcon = APP_ICONS.compose
+const EditIcon = APP_ICONS.edit
+const DeleteIcon = APP_ICONS.delete
+const SearchIcon = APP_ICONS.search
+const CloseIcon = APP_ICONS.close
 const MenuIcon = APP_ICONS.menu
 const MicIcon = APP_ICONS.mic
 const SettingsIcon = APP_ICONS.settings
@@ -82,7 +87,15 @@ export default function App() {
   const [refactorTarget, setRefactorTarget] = useState<{ id: string; name: string } | null>(null)
   const [settingsOpen, setSettingsOpen] = useState(false)
   const [mapDrawerOpen, setMapDrawerOpen] = useState(false)
+  const [corpusImportOpen, setCorpusImportOpen] = useState(false)
   const [coachOpen, setCoachOpen] = useState(false)
+
+  // 全局搜索、仅看待巩固筛选与当前场景管理状态
+  const [searchQuery, setSearchQuery] = useState('')
+  const [onlyLearning, setOnlyLearning] = useState(false)
+  const [renamingNode, setRenamingNode] = useState(false)
+  const [renameDraft, setRenameDraft] = useState('')
+  const [confirmDeleteNode, setConfirmDeleteNode] = useState(false)
 
   // 首页内嵌输入状态（默认「开新场景」）
   const [homeMode, setHomeMode] = useState<'scenario' | 'sentence'>('scenario')
@@ -189,6 +202,10 @@ export default function App() {
       list = []
     }
 
+    if (onlyLearning) {
+      list = list.filter((e) => e.mastery !== 'mastered')
+    }
+
     return list
   }, [
     tree.expressions,
@@ -196,7 +213,46 @@ export default function App() {
     viewMode,
     selectedNodeId,
     selectedIntentCategory,
+    onlyLearning,
   ])
+
+  const searchResults = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase()
+    if (!q) return []
+    return tree.expressions
+      .filter(
+        (e) =>
+          e.primaryText.toLowerCase().includes(q) ||
+          e.situation.toLowerCase().includes(q) ||
+          e.variants.some((v) => v.text.toLowerCase().includes(q)),
+      )
+      .slice(0, 20)
+  }, [searchQuery, tree.expressions])
+
+  async function handleRenameActiveNode() {
+    if (!selectedNodeId || !renameDraft.trim()) return
+    try {
+      const snap = await api.renameNode(selectedNodeId, renameDraft.trim())
+      applySnapshot(snap)
+      setRenamingNode(false)
+      pushToast('已重命名场景', 'success')
+    } catch (err) {
+      pushToast(err instanceof Error ? err.message : '重命名失败', 'error')
+    }
+  }
+
+  async function handleDeleteActiveNode() {
+    if (!selectedNodeId) return
+    try {
+      const snap = await api.deleteNode(selectedNodeId)
+      applySnapshot(snap)
+      setConfirmDeleteNode(false)
+      setActivePage('home')
+      pushToast('已删除场景', 'info')
+    } catch (err) {
+      pushToast(err instanceof Error ? err.message : '删除场景失败', 'error')
+    }
+  }
 
   const activeScopeTitle = useMemo(() => {
     if (viewMode === 'intent') return selectedIntentCategory ?? '意图'
@@ -343,8 +399,42 @@ export default function App() {
           </button>
         </div>
 
-        {/* 视角切换：与侧栏等宽的柔和轻底双列切换，避免与上方按钮形成双胶囊打架 */}
+        {/* 侧栏全局搜索：按目标语/中文情境/备选说法实时检索 */}
         <div className="px-2.5 pt-3 pb-2 md:pt-0">
+          <div
+            className="flex items-center gap-1.5 rounded-[var(--radius-md)] border px-2.5 py-1.5"
+            style={{
+              borderColor: 'var(--border-subtle)',
+              backgroundColor: 'var(--card-bg)',
+            }}
+          >
+            <SearchIcon size={14} className="shrink-0" style={{ color: 'var(--text-muted)' }} />
+            <input
+              type="text"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder="搜索已学表达..."
+              aria-label="搜索已学表达"
+              className="min-w-0 flex-1 bg-transparent text-[13.5px] outline-none sm:text-[12.5px]"
+              style={{ color: 'var(--text-primary)' }}
+            />
+            {searchQuery && (
+              <button
+                type="button"
+                aria-label="清空搜索"
+                onClick={() => setSearchQuery('')}
+                className="cursor-pointer p-0.5 transition-opacity hover:opacity-75"
+                style={{ color: 'var(--text-muted)' }}
+              >
+                <CloseIcon size={13} />
+              </button>
+            )}
+          </div>
+        </div>
+
+        {/* 视角切换：与侧栏等宽的柔和轻底双列切换，避免与上方按钮形成双胶囊打架 */}
+        {!searchQuery.trim() && (
+        <div className="px-2.5 pb-2">
           <div
             role="group"
             aria-label="目录视角"
@@ -380,10 +470,39 @@ export default function App() {
             })}
           </div>
         </div>
+        )}
 
-        {/* 目录列表：支持 2～3 层物理场景树递归展示 + 子树进度汇总 */}
+        {/* 目录列表：搜索态展示全局匹配结果，常规态展示 2～3 层物理场景树或意图投影 */}
         <div className="scrollbar-hover flex-1 overflow-y-auto px-2 pb-5 [mask-image:linear-gradient(to_bottom,black_calc(100%-18px),transparent)]">
-          {viewMode === 'scenario' ? (
+          {searchQuery.trim() ? (
+            searchResults.length === 0 ? (
+              <div className="px-2.5 py-4 text-[13px] sm:text-[12px]" style={{ color: 'var(--text-muted)' }}>
+                未找到匹配的表达。
+              </div>
+            ) : (
+              <div className="space-y-1 pt-1">
+                {searchResults.map((expr) => (
+                  <button
+                    key={expr.id}
+                    type="button"
+                    onClick={() => {
+                      selectNode(expr.scenarioNodeId)
+                      setSearchQuery('')
+                      setMobileNavOpen(false)
+                    }}
+                    className="flex w-full cursor-pointer flex-col gap-0.5 rounded-[var(--radius-md)] px-2.5 py-2 text-left transition-colors hover:bg-[var(--sidebar-hover)]"
+                  >
+                    <span className="truncate text-[13.5px] font-medium sm:text-[12.5px]" style={{ color: 'var(--text-primary)' }}>
+                      {expr.primaryText}
+                    </span>
+                    <span className="truncate text-[12px] sm:text-[11px]" style={{ color: 'var(--text-muted)' }}>
+                      {expr.situation} · {getScenarioPathLabel(expr.scenarioNodeId)}
+                    </span>
+                  </button>
+                ))}
+              </div>
+            )
+          ) : viewMode === 'scenario' ? (
             rootNodes.length === 0 ? (
               <div className="px-2.5 py-4 text-[14px] leading-relaxed sm:text-[12px]" style={{ color: 'var(--text-muted)' }}>
                 在首页点亮第一个场景后，你的场景目录会在这里生长。
@@ -695,14 +814,27 @@ export default function App() {
                   ]}
                 />
 
-                <button
-                  type="button"
-                  onClick={() => setMapDrawerOpen(true)}
-                  className="cursor-pointer py-1 text-[14px] transition-opacity hover:opacity-80 sm:py-0 sm:text-[12px]"
-                  style={{ color: 'var(--accent-fg)' }}
-                >
-                  参考地图
-                </button>
+                <div className="flex items-center gap-3.5">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (!requireLlmKeyOrOpenSettings()) return
+                      setCorpusImportOpen(true)
+                    }}
+                    className="cursor-pointer py-1 text-[14px] transition-opacity hover:opacity-80 sm:py-0 sm:text-[12px]"
+                    style={{ color: 'var(--text-secondary)' }}
+                  >
+                    导入语料
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setMapDrawerOpen(true)}
+                    className="cursor-pointer py-1 text-[14px] transition-opacity hover:opacity-80 sm:py-0 sm:text-[12px]"
+                    style={{ color: 'var(--accent-fg)' }}
+                  >
+                    参考地图
+                  </button>
+                </div>
               </div>
 
               <SurfaceCard
@@ -873,33 +1005,93 @@ export default function App() {
           <div className="flex min-h-0 flex-1 flex-col">
             <div className="shrink-0 px-4 pt-2 pb-4 sm:px-10 sm:pt-9 sm:pb-5">
               <div className="mx-auto max-w-3xl space-y-3">
-              {/* 标题行：左标题 + 数量 + 按需整理入口，右唯一主动作「语音对练」 */}
+              {/* 标题行：左标题 + 数量 + 场景重命名/删除 + 按需整理入口，右唯一主动作「语音对练」 */}
               <div className="flex items-center justify-between gap-3">
-                <div className="flex min-w-0 items-center gap-2.5">
-                  <h1 className="truncate text-lg font-semibold">{activeScopeTitle}</h1>
-                  <span
-                    className="shrink-0 text-[12px] tabular-nums"
-                    style={{ color: 'var(--text-muted)' }}
-                  >
-                    {visibleExpressions.length}
-                  </span>
-                  {viewMode === 'scenario' &&
-                    selectedNodeId &&
-                    visibleExpressions.length >= 6 && (
-                      <button
-                        type="button"
-                        onClick={() =>
-                          setRefactorTarget({
-                            id: selectedNodeId,
-                            name: nodeMap.get(selectedNodeId)?.name ?? '',
-                          })
-                        }
-                        className="shrink-0 cursor-pointer text-[12px] transition-opacity hover:opacity-80"
+                <div className="flex min-w-0 flex-1 items-center gap-2">
+                  {renamingNode && viewMode === 'scenario' && selectedNodeId ? (
+                    <div className="flex min-w-0 flex-1 items-center gap-1.5">
+                      <TextField
+                        appearance="outlined"
+                        value={renameDraft}
+                        onChange={(e: ChangeEvent<HTMLInputElement>) => setRenameDraft(e.target.value)}
+                        onKeyDown={(e: KeyboardEvent<HTMLInputElement>) => {
+                          if (e.key === 'Enter') handleRenameActiveNode()
+                          if (e.key === 'Escape') setRenamingNode(false)
+                        }}
+                        className="h-8 max-w-[200px] px-2.5 text-[14px]"
+                      />
+                      <ActionButton variant="solid" tone="accent" onClick={handleRenameActiveNode}>
+                        保存
+                      </ActionButton>
+                      <ActionButton variant="plain" onClick={() => setRenamingNode(false)}>
+                        取消
+                      </ActionButton>
+                    </div>
+                  ) : (
+                    <>
+                      <h1 className="truncate text-lg font-semibold">{activeScopeTitle}</h1>
+                      <span
+                        className="shrink-0 text-[12px] tabular-nums"
                         style={{ color: 'var(--text-muted)' }}
                       >
-                        整理分类
-                      </button>
-                    )}
+                        {visibleExpressions.length}
+                      </span>
+                      {viewMode === 'scenario' && selectedNodeId && (
+                        <>
+                          <IconButton
+                            label="重命名场景"
+                            title="重命名场景"
+                            size={28}
+                            onClick={() => {
+                              setRenameDraft(activeScopeTitle)
+                              setConfirmDeleteNode(false)
+                              setRenamingNode(true)
+                            }}
+                            style={{ color: 'var(--text-muted)' }}
+                          >
+                            <EditIcon size={13} />
+                          </IconButton>
+                          {confirmDeleteNode ? (
+                            <div className="flex items-center gap-1">
+                              <ActionButton variant="plain" onClick={() => setConfirmDeleteNode(false)}>
+                                取消
+                              </ActionButton>
+                              <ActionButton tone="danger" onClick={handleDeleteActiveNode}>
+                                确认删除
+                              </ActionButton>
+                            </div>
+                          ) : (
+                            <IconButton
+                              label="删除场景"
+                              title="删除场景"
+                              size={28}
+                              onClick={() => setConfirmDeleteNode(true)}
+                              style={{ color: 'var(--text-muted)' }}
+                            >
+                              <DeleteIcon size={13} />
+                            </IconButton>
+                          )}
+                        </>
+                      )}
+                      {viewMode === 'scenario' &&
+                        selectedNodeId &&
+                        visibleExpressions.length >= 6 && (
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setRefactorTarget({
+                                id: selectedNodeId,
+                                name: nodeMap.get(selectedNodeId)?.name ?? '',
+                              })
+                            }
+                            className="shrink-0 cursor-pointer text-[12px] transition-opacity hover:opacity-80"
+                            style={{ color: 'var(--text-muted)' }}
+                          >
+                            整理分类
+                          </button>
+                        )}
+                    </>
+                  )}
                 </div>
 
                 {visibleExpressions.length > 0 && (
@@ -916,13 +1108,14 @@ export default function App() {
                 )}
               </div>
 
-              {/* 单行轻听练栏：仅留高频 3 件（连播 / 循环倍速 / 盲听） */}
-              {visibleExpressions.length > 0 && (
-                <div className="flex items-center gap-2">
+              {/* 单行轻听练栏：高频 4 件（连播 / 循环倍速 / 盲听 / 仅看待巩固） */}
+              {(visibleExpressions.length > 0 || onlyLearning) && (
+                <div className="flex flex-wrap items-center gap-2">
                   <ActionButton
                     size="md"
                     variant={playlistActive ? 'solid' : 'default'}
                     tone={playlistActive ? 'danger' : 'neutral'}
+                    disabled={visibleExpressions.length === 0 && !playlistActive}
                     onClick={togglePlaylist}
                   >
                     {playlistActive ? '停止连播' : '连播'}
@@ -944,6 +1137,14 @@ export default function App() {
                     onClick={() => setBlindMode((v) => !v)}
                   >
                     盲听
+                  </ActionButton>
+
+                  <ActionButton
+                    size="md"
+                    tone={onlyLearning ? 'accent' : 'neutral'}
+                    onClick={() => setOnlyLearning((v) => !v)}
+                  >
+                    待巩固
                   </ActionButton>
                 </div>
               )}
@@ -1053,6 +1254,12 @@ export default function App() {
             handleRequestLightUp(scenarios)
           }}
           onClose={() => setMapDrawerOpen(false)}
+        />
+      )}
+      {corpusImportOpen && (
+        <CorpusImportModal
+          onClose={() => setCorpusImportOpen(false)}
+          onImported={(nodeId) => selectNode(nodeId)}
         />
       )}
       {coachOpen && (

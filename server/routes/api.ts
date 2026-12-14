@@ -8,11 +8,13 @@ import {
   MasteryStatusSchema,
   RefactorPlanSchema,
   TreeStoreDataSchema,
+  UpdateExpressionInputSchema,
 } from '../../shared/types.js'
 import { generateCoachReply, summarizeCoachSession } from '../agents/coach-agent.js'
 import {
   captureThought,
   explainExpressionStructure,
+  extractCorpusExpressions,
   generateScenarioExpressions,
   suggestRefactorPlan,
 } from '../agents/gardener-agent.js'
@@ -25,10 +27,12 @@ import {
   addExpressionsBatch,
   applyRefactorPlan,
   deleteExpression,
+  deleteScenarioNode,
   ensureScenarioPath,
   getTree,
   promoteVariantToPrimary,
   renameScenarioNode,
+  updateExpressionContent,
   updateExpressionMastery,
   updateExpressionStructure,
 } from '../services/tree-service.js'
@@ -186,9 +190,36 @@ export function createApiRouter(dataDir: string = DEFAULT_DATA_DIR): express.Rou
     }
   })
 
+  router.patch('/tree/expressions/:id', async (req: Request, res: Response) => {
+    try {
+      const input = UpdateExpressionInputSchema.parse(req.body)
+      const tree = await updateExpressionContent(String(req.params.id), input, dataDir)
+      res.json({
+        tree,
+        intents: projectIntentGroups(tree),
+        logicGroups: projectLogicGroups(tree),
+      })
+    } catch (err) {
+      sendFriendlyError(res, err)
+    }
+  })
+
   router.delete('/tree/expressions/:id', async (req: Request, res: Response) => {
     try {
       const tree = await deleteExpression(String(req.params.id), dataDir)
+      res.json({
+        tree,
+        intents: projectIntentGroups(tree),
+        logicGroups: projectLogicGroups(tree),
+      })
+    } catch (err) {
+      sendFriendlyError(res, err)
+    }
+  })
+
+  router.delete('/tree/nodes/:id', async (req: Request, res: Response) => {
+    try {
+      const tree = await deleteScenarioNode(String(req.params.id), dataDir)
       res.json({
         tree,
         intents: projectIntentGroups(tree),
@@ -265,6 +296,17 @@ export function createApiRouter(dataDir: string = DEFAULT_DATA_DIR): express.Rou
       const tree = await getTree(dataDir)
       const suggestion = await captureThought({ userInput, tree }, dataDir)
       res.json({ suggestion })
+    } catch (err) {
+      sendFriendlyError(res, err, 500)
+    }
+  })
+
+  router.post('/gardener/extract-corpus', async (req: Request, res: Response) => {
+    try {
+      const { corpusText } = z.object({ corpusText: z.string().min(1) }).parse(req.body)
+      const tree = await getTree(dataDir)
+      const result = await extractCorpusExpressions(corpusText, tree, dataDir)
+      res.json({ result })
     } catch (err) {
       sendFriendlyError(res, err, 500)
     }

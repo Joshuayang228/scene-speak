@@ -10,6 +10,7 @@ import {
   CoachSummaryGapSchema,
   DIFF_LOGIC_TAGS,
   ExpressionStructureSchema,
+  ExtractCorpusResultSchema,
   GeneratedExpressionDraftSchema,
   RefactorPlanSchema,
   SAME_LOGIC_TAG,
@@ -20,6 +21,7 @@ import {
   type CoachMessage,
   type CoachSummaryGap,
   type ExpressionStructure,
+  type ExtractCorpusResult,
   type GeneratedExpressionDraft,
   type IntentProjectionGroup,
   type LogicProjectionGroup,
@@ -30,6 +32,7 @@ import {
   type RefactorPlan,
   type ScenarioMap,
   type TreeStoreData,
+  type UpdateExpressionInput,
 } from '../../shared/types'
 import {
   idbReadAudio,
@@ -703,6 +706,25 @@ ${CHINESE_PLAIN_BASELINE}
     return buildSnapshot(await idbWriteTree(data))
   },
 
+  updateExpression: async (expressionId: string, input: UpdateExpressionInput) => {
+    const data = await idbReadTree()
+    const item = data.expressions.find((e) => e.id === expressionId)
+    if (!item) throw new Error('表达不存在')
+    item.situation = input.situation.trim()
+    item.primaryText = input.primaryText.trim()
+    if (input.variants !== undefined) {
+      item.variants = input.variants
+        .map((v) => ({
+          id: v.id || makeId('var'),
+          text: v.text.trim(),
+          toneHint: v.toneHint.trim(),
+        }))
+        .filter((v) => v.text.length > 0)
+    }
+    item.updatedAt = new Date().toISOString()
+    return buildSnapshot(await idbWriteTree(data))
+  },
+
   deleteExpression: async (expressionId: string) => {
     const data = await idbReadTree()
     data.expressions = data.expressions.filter((e) => e.id !== expressionId)
@@ -715,6 +737,85 @@ ${CHINESE_PLAIN_BASELINE}
     if (!node) throw new Error('场景不存在')
     node.name = name.trim()
     return buildSnapshot(await idbWriteTree(data))
+  },
+
+  deleteNode: async (nodeId: string) => {
+    const data = await idbReadTree()
+    if (!data.nodes.some((n) => n.id === nodeId)) throw new Error('场景不存在')
+    const toDelete = new Set<string>([nodeId])
+    const queue = [nodeId]
+    while (queue.length > 0) {
+      const current = queue.shift()!
+      for (const n of data.nodes) {
+        if (n.parentId === current && !toDelete.has(n.id)) {
+          toDelete.add(n.id)
+          queue.push(n.id)
+        }
+      }
+    }
+    data.nodes = data.nodes.filter((n) => !toDelete.has(n.id))
+    data.expressions = data.expressions.filter((e) => !toDelete.has(e.scenarioNodeId))
+    return buildSnapshot(await idbWriteTree(data))
+  },
+
+  extractCorpus: async (corpusText: string): Promise<{ result: ExtractCorpusResult }> => {
+    const [settings, tree] = await Promise.all([idbReadSettings(), idbReadTree()])
+    const config = resolveClientLlm(settings)
+    const raw = await clientChatJson(
+      {
+        config,
+        temperature: 0.4,
+        messages: [
+          {
+            role: 'system',
+            content: `${GARDENER_RULES}
+任务：阅读用户粘贴的外部语料（美剧台词/播客/文章段落），提炼 3~6 条最值得背下来直接开口用的地道口语整句，并给出建议归类的大场景与子场景。
+严格返回 JSON：
+{"suggestedParentName":"...","suggestedScenarioName":"...","existingScenarioNodeId":null,"drafts":[{"situation":"...","primaryText":"...","variants":[{"text":"...","toneHint":"..."}],"intent":null,"structure":{"englishNote":"","logicItems":[],"logicTip":"...","forwardChunks":[{"chunk":"...","role":"..."}]}}]}`,
+          },
+          {
+            role: 'user',
+            content: JSON.stringify({
+              corpusText: corpusText.slice(0, 4000),
+              existingNodes: tree.nodes.map((n) => ({
+                id: n.id,
+                name: n.name,
+                parentId: n.parentId,
+              })),
+            }),
+          },
+        ],
+      },
+      z.unknown(),
+    )
+    const obj = (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown>
+    const existingId =
+      typeof obj.existingScenarioNodeId === 'string' && obj.existingScenarioNodeId.trim()
+        ? obj.existingScenarioNodeId.trim()
+        : null
+    const matchedNode = existingId ? tree.nodes.find((n) => n.id === existingId) : undefined
+    const matchedParent = matchedNode?.parentId
+      ? tree.nodes.find((n) => n.id === matchedNode.parentId)
+      : undefined
+    const rawDrafts = Array.isArray(obj.drafts)
+      ? obj.drafts
+      : Array.isArray(obj.expressions)
+        ? obj.expressions
+        : []
+    const result = ExtractCorpusResultSchema.parse({
+      existingScenarioNodeId: matchedNode ? matchedNode.id : null,
+      suggestedParentName:
+        (typeof obj.suggestedParentName === 'string' && obj.suggestedParentName.trim()) ||
+        matchedParent?.name ||
+        matchedNode?.name ||
+        '日常与兴趣',
+      suggestedScenarioName:
+        (typeof obj.suggestedScenarioName === 'string' && obj.suggestedScenarioName.trim()) ||
+        matchedNode?.name ||
+        '语料精选',
+      drafts: rawDrafts.slice(0, 6).map(normalizeDraft),
+    })
+    return { result }
   },
 
   applyRefactor: async (plan: RefactorPlan) => {

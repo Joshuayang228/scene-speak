@@ -167,6 +167,30 @@ export const CaptureSuggestionSchema = z.object({
 })
 export type CaptureSuggestion = z.infer<typeof CaptureSuggestionSchema>
 
+export const UpdateExpressionInputSchema = z.object({
+  situation: z.string().min(1),
+  primaryText: z.string().min(1),
+  variants: z
+    .array(
+      z.object({
+        id: z.string().min(1).optional(),
+        text: z.string().min(1),
+        toneHint: z.string().default(''),
+      }),
+    )
+    .max(4)
+    .optional(),
+})
+export type UpdateExpressionInput = z.infer<typeof UpdateExpressionInputSchema>
+
+export const ExtractCorpusResultSchema = z.object({
+  suggestedParentName: z.string().min(1),
+  suggestedScenarioName: z.string().min(1),
+  existingScenarioNodeId: z.string().nullable().default(null),
+  drafts: z.array(GeneratedExpressionDraftSchema).min(1).max(6),
+})
+export type ExtractCorpusResult = z.infer<typeof ExtractCorpusResultSchema>
+
 // 树重构建议预览（预览 → 用户确认后才由确定性代码落盘）
 export const RefactorOperationSchema = z.discriminatedUnion('type', [
   z.object({

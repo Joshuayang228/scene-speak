@@ -7,6 +7,7 @@ import type {
   RefactorPlan,
   ScenarioNode,
   TreeStoreData,
+  UpdateExpressionInput,
 } from '../../shared/types.js'
 import { DEFAULT_DATA_DIR, readTreeData, writeTreeData } from '../storage/json-store.js'
 
@@ -227,5 +228,60 @@ export async function updateExpressionStructure(
   }
   target.structure = structure
   target.updatedAt = new Date().toISOString()
+  return writeTreeData(data, dataDir)
+}
+
+/**
+ * 确定性编辑单条表达内容（保留原 ID、逻辑拆解与掌握状态）
+ */
+export async function updateExpressionContent(
+  expressionId: string,
+  input: UpdateExpressionInput,
+  dataDir = DEFAULT_DATA_DIR,
+): Promise<TreeStoreData> {
+  const data = await readTreeData(dataDir)
+  const target = data.expressions.find((e) => e.id === expressionId)
+  if (!target) throw new Error('表达不存在')
+
+  target.situation = input.situation.trim()
+  target.primaryText = input.primaryText.trim()
+  if (input.variants !== undefined) {
+    target.variants = input.variants
+      .map((v) => ({
+        id: v.id || `var-${randomUUID().slice(0, 6)}`,
+        text: v.text.trim(),
+        toneHint: v.toneHint.trim(),
+      }))
+      .filter((v) => v.text.length > 0)
+  }
+  target.updatedAt = new Date().toISOString()
+  return writeTreeData(data, dataDir)
+}
+
+/**
+ * 确定性删除场景节点及其子树下所有节点与表达
+ */
+export async function deleteScenarioNode(
+  nodeId: string,
+  dataDir = DEFAULT_DATA_DIR,
+): Promise<TreeStoreData> {
+  const data = await readTreeData(dataDir)
+  const exists = data.nodes.some((n) => n.id === nodeId)
+  if (!exists) throw new Error('场景不存在')
+
+  const toDelete = new Set<string>([nodeId])
+  const queue = [nodeId]
+  while (queue.length > 0) {
+    const current = queue.shift()!
+    for (const n of data.nodes) {
+      if (n.parentId === current && !toDelete.has(n.id)) {
+        toDelete.add(n.id)
+        queue.push(n.id)
+      }
+    }
+  }
+
+  data.nodes = data.nodes.filter((n) => !toDelete.has(n.id))
+  data.expressions = data.expressions.filter((e) => !toDelete.has(e.scenarioNodeId))
   return writeTreeData(data, dataDir)
 }

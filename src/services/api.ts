@@ -4,6 +4,7 @@ import type {
   CaptureSuggestion,
   CoachMessage,
   CoachSummaryGap,
+  ExtractCorpusResult,
   GeneratedExpressionDraft,
   IntentProjectionGroup,
   LogicProjectionGroup,
@@ -12,6 +13,7 @@ import type {
   RefactorPlan,
   ScenarioMap,
   TreeStoreData,
+  UpdateExpressionInput,
 } from '../../shared/types'
 import { nativeApi } from '../mobile/native-runtime'
 
@@ -82,6 +84,12 @@ const webApi = {
       },
     ),
 
+  updateExpression: (id: string, input: UpdateExpressionInput) =>
+    requestJson<TreeSnapshotResponse>(`/api/tree/expressions/${encodeURIComponent(id)}`, {
+      method: 'PATCH',
+      body: JSON.stringify(input),
+    }),
+
   deleteExpression: (id: string) =>
     requestJson<TreeSnapshotResponse>(`/api/tree/expressions/${encodeURIComponent(id)}`, {
       method: 'DELETE',
@@ -91,6 +99,11 @@ const webApi = {
     requestJson<TreeSnapshotResponse>(`/api/tree/nodes/${encodeURIComponent(id)}`, {
       method: 'PATCH',
       body: JSON.stringify({ name }),
+    }),
+
+  deleteNode: (id: string) =>
+    requestJson<TreeSnapshotResponse>(`/api/tree/nodes/${encodeURIComponent(id)}`, {
+      method: 'DELETE',
     }),
 
   generateScenarioDrafts: (body: {
@@ -107,6 +120,12 @@ const webApi = {
     requestJson<{ suggestion: CaptureSuggestion }>('/api/gardener/capture', {
       method: 'POST',
       body: JSON.stringify({ userInput }),
+    }),
+
+  extractCorpus: (corpusText: string) =>
+    requestJson<{ result: ExtractCorpusResult }>('/api/gardener/extract-corpus', {
+      method: 'POST',
+      body: JSON.stringify({ corpusText }),
     }),
 
   previewRefactor: (nodeId: string, instruction?: string) =>

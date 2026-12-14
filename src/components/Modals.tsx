@@ -6,6 +6,7 @@ import {
   TreeStoreDataSchema,
   type AppSettings,
   type CaptureSuggestion,
+  type ExtractCorpusResult,
   type GeneratedExpressionDraft,
   type MapMicroScenario,
   type RefactorPlan,
@@ -1385,6 +1386,244 @@ export function ScenarioMapDrawer({
         >
           {selectedList.length > 0 ? `加入并生成（${selectedList.length}）` : '加入并生成'}
         </ActionButton>
+      </div>
+    </ModalShell>
+  )
+}
+
+/* ==================== 外部语料批量导入弹窗 ==================== */
+
+export function CorpusImportModal({
+  onClose,
+  onImported,
+}: {
+  onClose: () => void
+  onImported: (nodeId: string) => void
+}) {
+  const applySnapshot = useAppStore((s) => s.applySnapshot)
+  const pushToast = useAppStore((s) => s.pushToast)
+
+  const [corpusText, setCorpusText] = useState('')
+  const [extracting, setExtracting] = useState(false)
+  const [saving, setSaving] = useState(false)
+  const [result, setResult] = useState<ExtractCorpusResult | null>(null)
+  const [parentName, setParentName] = useState('')
+  const [scenarioName, setScenarioName] = useState('')
+  const [selected, setSelected] = useState<Set<number>>(new Set())
+  const [playingIdx, setPlayingIdx] = useState<number | null>(null)
+
+  async function handleExtract() {
+    if (!corpusText.trim()) return
+    setExtracting(true)
+    try {
+      const res = await api.extractCorpus(corpusText.trim())
+      setResult(res.result)
+      setParentName(res.result.suggestedParentName)
+      setScenarioName(res.result.suggestedScenarioName)
+      setSelected(new Set(res.result.drafts.map((_, i) => i)))
+    } catch (err) {
+      pushToast(err instanceof Error ? err.message : '提炼失败，请稍后重试', 'error')
+    } finally {
+      setExtracting(false)
+    }
+  }
+
+  async function handlePreviewPlay(idx: number, text: string) {
+    setPlayingIdx(idx)
+    try {
+      await playSpeechText(text, 1.0)
+    } catch (err) {
+      pushToast(err instanceof Error ? err.message : '试听失败', 'error')
+    } finally {
+      setPlayingIdx((curr) => (curr === idx ? null : curr))
+    }
+  }
+
+  async function handleSave() {
+    if (!result) return
+    const chosen = result.drafts.filter((_, i) => selected.has(i))
+    if (chosen.length === 0) return
+    setSaving(true)
+    try {
+      const reuseExisting =
+        result.existingScenarioNodeId &&
+        scenarioName.trim() === result.suggestedScenarioName.trim()
+      const snap = await api.addExpressionsBatch({
+        parentName: parentName.trim() || result.suggestedParentName,
+        scenarioName: scenarioName.trim() || result.suggestedScenarioName,
+        existingScenarioNodeId: reuseExisting ? result.existingScenarioNodeId : null,
+        drafts: chosen,
+      })
+      applySnapshot(snap)
+      const targetNode = snap.tree.nodes.find(
+        (n) => n.name === (scenarioName.trim() || result.suggestedScenarioName),
+      )
+      pushToast(`已导入 ${chosen.length} 条表达`, 'success')
+      onClose()
+      if (targetNode) onImported(targetNode.id)
+    } catch (err) {
+      pushToast(err instanceof Error ? err.message : '导入失败', 'error')
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  return (
+    <ModalShell
+      open
+      onClose={onClose}
+      ariaLabel="外部语料批量导入"
+      panelClassName="flex max-h-[86vh] max-w-2xl flex-col overflow-hidden"
+    >
+      <div
+        className="flex items-center justify-between border-b px-6 py-4"
+        style={{ borderColor: 'var(--border-subtle)' }}
+      >
+        <h2 className="text-[16px] font-semibold">导入语料</h2>
+        <IconButton label="关闭" size={32} onClick={onClose} style={{ color: 'var(--text-muted)' }}>
+          <X size={16} />
+        </IconButton>
+      </div>
+
+      <div className="scrollbar-stable flex-1 space-y-4 overflow-y-auto px-6 py-4">
+        {!result ? (
+          <div className="space-y-3">
+            <p className="text-[13px]" style={{ color: 'var(--text-secondary)' }}>
+              粘贴美剧台词、播客转录或文章段落，自动提炼 3～6 条可直接开口用的地道整句。
+            </p>
+            <TextField
+              multiline
+              appearance="outlined"
+              rows={7}
+              aria-label="粘贴外部语料"
+              value={corpusText}
+              onChange={(e: ChangeEvent<HTMLTextAreaElement>) => setCorpusText(e.target.value)}
+              placeholder="在此粘贴英文或目标语种对白、字幕或段落..."
+              className="w-full resize-none px-3.5 py-2.5 text-[14px] leading-relaxed"
+            />
+          </div>
+        ) : (
+          <div className="space-y-4">
+            <div className="grid grid-cols-2 gap-3">
+              <label className="space-y-1">
+                <span className="block text-[11.5px]" style={{ color: 'var(--text-muted)' }}>
+                  归属大场景
+                </span>
+                <TextField
+                  appearance="outlined"
+                  value={parentName}
+                  onChange={(e: ChangeEvent<HTMLInputElement>) => setParentName(e.target.value)}
+                  className="w-full px-3 py-1.5 text-[13.5px]"
+                />
+              </label>
+              <label className="space-y-1">
+                <span className="block text-[11.5px]" style={{ color: 'var(--text-muted)' }}>
+                  归属子场景
+                </span>
+                <TextField
+                  appearance="outlined"
+                  value={scenarioName}
+                  onChange={(e: ChangeEvent<HTMLInputElement>) => setScenarioName(e.target.value)}
+                  className="w-full px-3 py-1.5 text-[13.5px]"
+                />
+              </label>
+            </div>
+
+            <div className="space-y-2.5">
+              {result.drafts.map((draft, idx) => {
+                const isChecked = selected.has(idx)
+                return (
+                  <div
+                    key={idx}
+                    onClick={() =>
+                      setSelected((prev) => {
+                        const next = new Set(prev)
+                        if (next.has(idx)) next.delete(idx)
+                        else next.add(idx)
+                        return next
+                      })
+                    }
+                    className="flex cursor-pointer items-start justify-between gap-3 rounded-[var(--radius-control)] border px-4 py-3 transition-colors"
+                    style={{
+                      borderColor: isChecked ? 'var(--accent)' : 'var(--border-subtle)',
+                      backgroundColor: isChecked ? 'var(--accent-subtle)' : 'var(--card-bg)',
+                    }}
+                  >
+                    <div className="min-w-0 flex-1 space-y-1">
+                      <div className="text-[12px]" style={{ color: 'var(--text-secondary)' }}>
+                        {draft.situation}
+                      </div>
+                      <div className="text-[15px] font-medium" style={{ color: 'var(--text-primary)' }}>
+                        {draft.primaryText}
+                      </div>
+                      {draft.structure.logicTip && (
+                        <div className="text-[12px]" style={{ color: 'var(--text-muted)' }}>
+                          {draft.structure.logicTip}
+                        </div>
+                      )}
+                    </div>
+                    <div onClick={(e) => e.stopPropagation()}>
+                      <IconButton
+                        label="试听"
+                        size={32}
+                        disabled={playingIdx !== null}
+                        onClick={() => handlePreviewPlay(idx, draft.primaryText)}
+                        style={{ color: 'var(--accent-fg)' }}
+                      >
+                        {playingIdx === idx ? (
+                          <Loader2 size={14} className="animate-spin" />
+                        ) : (
+                          <PlayIcon size={14} />
+                        )}
+                      </IconButton>
+                    </div>
+                  </div>
+                )
+              })}
+            </div>
+          </div>
+        )}
+      </div>
+
+      <div
+        className="flex items-center justify-end gap-2 border-t px-6 py-3.5"
+        style={{ borderColor: 'var(--border-subtle)' }}
+      >
+        {!result ? (
+          <>
+            <ActionButton variant="plain" size="md" onClick={onClose}>
+              取消
+            </ActionButton>
+            <ActionButton
+              variant="solid"
+              tone="accent"
+              size="md"
+              disabled={extracting || !corpusText.trim()}
+              onClick={handleExtract}
+              className="gap-1.5"
+            >
+              {extracting && <Loader2 size={13} className="animate-spin" />}
+              <span>{extracting ? '正在提炼...' : '提炼地道表达'}</span>
+            </ActionButton>
+          </>
+        ) : (
+          <>
+            <ActionButton variant="plain" size="md" onClick={() => setResult(null)}>
+              重新粘贴
+            </ActionButton>
+            <ActionButton
+              variant="solid"
+              tone="accent"
+              size="md"
+              disabled={saving || selected.size === 0}
+              onClick={handleSave}
+              className="gap-1.5"
+            >
+              {saving && <Loader2 size={13} className="animate-spin" />}
+              <span>{saving ? '导入中...' : `收入场景（${selected.size}）`}</span>
+            </ActionButton>
+          </>
+        )}
       </div>
     </ModalShell>
   )

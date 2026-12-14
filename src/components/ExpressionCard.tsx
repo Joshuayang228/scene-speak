@@ -1,9 +1,9 @@
-import { useState } from 'react'
+import { useState, type ChangeEvent } from 'react'
 import type { ExpressionItem } from '../../shared/types'
 import { api, playSpeechText } from '../services/api'
 import { APP_ICONS } from '../shared/icon-registry'
 import { useAppStore } from '../stores/app-store'
-import { ActionButton, IconButton, SurfaceCard } from './foundation'
+import { ActionButton, IconButton, SurfaceCard, TextField } from './foundation'
 
 interface ExpressionCardProps {
   item: ExpressionItem
@@ -34,6 +34,13 @@ export function ExpressionCard({
   const [playingKey, setPlayingKey] = useState<string | null>(null)
   const [confirmDelete, setConfirmDelete] = useState(false)
   const [explaining, setExplaining] = useState(false)
+  const [editing, setEditing] = useState(false)
+  const [savingEdit, setSavingEdit] = useState(false)
+  const [editSituation, setEditSituation] = useState(item.situation)
+  const [editPrimaryText, setEditPrimaryText] = useState(item.primaryText)
+  const [editVariants, setEditVariants] = useState<Array<{ id?: string; text: string; toneHint: string }>>(
+    item.variants.map((v) => ({ id: v.id, text: v.text, toneHint: v.toneHint })),
+  )
 
   const hiddenText = blindMode && !revealedInBlind
   const diffLogicItems = item.structure.logicItems.filter((l) => l.polarity === 'diff')
@@ -48,6 +55,7 @@ export function ExpressionCard({
   const PlayIcon = APP_ICONS.playAudio
   const LoadingIcon = APP_ICONS.loading
   const DeleteIcon = APP_ICONS.delete
+  const EditIcon = APP_ICONS.edit
 
   async function handlePlay(key: string, text: string) {
     setPlayingKey(key)
@@ -103,7 +111,46 @@ export function ExpressionCard({
     }
   }
 
+  function openEditMode() {
+    setEditSituation(item.situation)
+    setEditPrimaryText(item.primaryText)
+    setEditVariants(item.variants.map((v) => ({ id: v.id, text: v.text, toneHint: v.toneHint })))
+    setConfirmDelete(false)
+    setEditing(true)
+  }
+
+  async function handleSaveEdit() {
+    const cleanSituation = editSituation.trim()
+    const cleanPrimary = editPrimaryText.trim()
+    if (!cleanSituation || !cleanPrimary) {
+      pushToast('情境与首选表达不能为空', 'info')
+      return
+    }
+    setSavingEdit(true)
+    try {
+      const snap = await api.updateExpression(item.id, {
+        situation: cleanSituation,
+        primaryText: cleanPrimary,
+        variants: editVariants
+          .map((v) => ({
+            ...(v.id ? { id: v.id } : {}),
+            text: v.text.trim(),
+            toneHint: v.toneHint.trim(),
+          }))
+          .filter((v) => v.text.length > 0),
+      })
+      applySnapshot(snap)
+      setEditing(false)
+      pushToast('已保存修改', 'success')
+    } catch (err) {
+      pushToast(err instanceof Error ? err.message : '保存失败', 'error')
+    } finally {
+      setSavingEdit(false)
+    }
+  }
+
   function handleCardClick() {
+    if (editing) return
     if (hiddenText) {
       setRevealedInBlind(true)
       return
@@ -137,7 +184,19 @@ export function ExpressionCard({
           </p>
 
           <div className="flex shrink-0 items-center gap-1" onClick={(e) => e.stopPropagation()}>
+            {expanded && !editing && (
+              <IconButton
+                label="编辑该表达"
+                title="编辑该表达"
+                size={28}
+                onClick={openEditMode}
+                style={{ color: 'var(--text-muted)' }}
+              >
+                <EditIcon size={14} />
+              </IconButton>
+            )}
             {expanded &&
+              !editing &&
               (confirmDelete ? (
                 <div className="mr-1 flex items-center gap-1">
                   <ActionButton variant="plain" onClick={() => setConfirmDelete(false)}>
@@ -220,6 +279,97 @@ export function ExpressionCard({
       {/* 单一整合详情区：同白底、零套盒缩进、零硬横线，全左对齐，先拆主句逻辑再列其他说法 */}
       {expanded && !hiddenText && (
         <div className="space-y-4 px-5 pb-4 pt-1">
+          {editing ? (
+            <div className="space-y-3" onClick={(e) => e.stopPropagation()}>
+              <label className="block space-y-1">
+                <span className="block text-[11.5px]" style={{ color: 'var(--text-muted)' }}>
+                  情境
+                </span>
+                <TextField
+                  appearance="outlined"
+                  value={editSituation}
+                  onChange={(e: ChangeEvent<HTMLInputElement>) => setEditSituation(e.target.value)}
+                  className="w-full px-3 py-1.5 text-[13.5px]"
+                />
+              </label>
+              <label className="block space-y-1">
+                <span className="block text-[11.5px]" style={{ color: 'var(--text-muted)' }}>
+                  首选整句
+                </span>
+                <TextField
+                  appearance="outlined"
+                  value={editPrimaryText}
+                  onChange={(e: ChangeEvent<HTMLInputElement>) => setEditPrimaryText(e.target.value)}
+                  className="w-full px-3 py-1.5 text-[14px]"
+                />
+              </label>
+              {editVariants.length > 0 && (
+                <div className="space-y-2">
+                  <span className="block text-[11.5px]" style={{ color: 'var(--text-muted)' }}>
+                    其他说法（清空即移除）
+                  </span>
+                  {editVariants.map((v, idx) => (
+                    <div key={v.id ?? idx} className="grid grid-cols-1 gap-1.5 sm:grid-cols-2">
+                      <TextField
+                        appearance="outlined"
+                        placeholder="备选整句"
+                        value={v.text}
+                        onChange={(e: ChangeEvent<HTMLInputElement>) =>
+                          setEditVariants((list) =>
+                            list.map((it, i) => (i === idx ? { ...it, text: e.target.value } : it)),
+                          )
+                        }
+                        className="w-full px-2.5 py-1.5 text-[13px]"
+                      />
+                      <TextField
+                        appearance="outlined"
+                        placeholder="语气说明（可选）"
+                        value={v.toneHint}
+                        onChange={(e: ChangeEvent<HTMLInputElement>) =>
+                          setEditVariants((list) =>
+                            list.map((it, i) =>
+                              i === idx ? { ...it, toneHint: e.target.value } : it,
+                            ),
+                          )
+                        }
+                        className="w-full px-2.5 py-1.5 text-[13px]"
+                      />
+                    </div>
+                  ))}
+                </div>
+              )}
+              <div className="flex items-center justify-between pt-1">
+                {editVariants.length < 3 ? (
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setEditVariants((list) => [...list, { text: '', toneHint: '' }])
+                    }
+                    className="cursor-pointer text-[12px] transition-opacity hover:opacity-80"
+                    style={{ color: 'var(--accent-fg)' }}
+                  >
+                    + 加一条备选说法
+                  </button>
+                ) : (
+                  <span />
+                )}
+                <div className="flex items-center gap-1.5">
+                  <ActionButton variant="plain" onClick={() => setEditing(false)}>
+                    取消
+                  </ActionButton>
+                  <ActionButton
+                    variant="solid"
+                    tone="accent"
+                    disabled={savingEdit}
+                    onClick={handleSaveEdit}
+                  >
+                    {savingEdit ? '保存中...' : '保存'}
+                  </ActionButton>
+                </div>
+              </div>
+            </div>
+          ) : (
+            <>
           {sourceScenarioLabel && (
             <div className="text-[12px]" style={{ color: 'var(--text-muted)' }}>
               来源场景 · {sourceScenarioLabel}
@@ -326,6 +476,8 @@ export function ExpressionCard({
                 ))}
               </div>
             </div>
+          )}
+            </>
           )}
         </div>
       )}
