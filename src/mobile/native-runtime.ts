@@ -15,6 +15,7 @@ import {
   RefactorPlanSchema,
   SAME_LOGIC_TAG,
   ScenarioMapSchema,
+  TARGET_LANGUAGE_META,
   normalizeIntentCategory,
   type AppSettings,
   type CaptureSuggestion,
@@ -31,6 +32,7 @@ import {
   type RecommendationResult,
   type RefactorPlan,
   type ScenarioMap,
+  type TargetLanguage,
   type TreeStoreData,
   type UpdateExpressionInput,
 } from '../../shared/types'
@@ -441,26 +443,36 @@ function normalizeDraft(draft: unknown): unknown {
   }
 }
 
-const GARDENER_RULES = `
-你是一位专为“具备研究生阅读基础、但想戒掉脑内中译英、练地道日常口语与听力”的学习者服务的英语表达设计师。
+function buildGardenerRules(lang: TargetLanguage): string {
+  const meta = TARGET_LANGUAGE_META[lang]
+  const isEnglish = lang === 'en'
+  const spokenBaseline = isEnglish
+    ? ENGLISH_SPOKEN_BASELINE
+    : `【目标语种口语底线（${meta.label} · ${meta.nativeLabel}）】\n- 只生成最自然地道的${meta.spokenHint}，严禁翻译腔和书面长句。`
+  const logicItemsRule = isEnglish
+    ? `     - logicItems（可选）：仅当明显命中以下 6 个固定标签之一时：[${DIFF_LOGIC_TAGS.join('、')}]，才填 1~2 项 {"polarity":"diff","tag":"标签名","abstractLogic":"标签名"}；未命中返回 []。`
+    : `     - logicItems：非英语语种直接返回空数组 []。`
+  return `
+你是一位专为“想戒掉脑内中译外、练地道日常${meta.label}口语与听力”的学习者服务的表达设计师。
 
-${ENGLISH_SPOKEN_BASELINE}
+${spokenBaseline}
 
 ${CHINESE_PLAIN_BASELINE}
 
 严格遵守以下输出规则：
 1. 每条表达包含：
-   - situation：严格不超过 10 个字的极简中文短语说明真正触发开口的交际诉求，禁止啰嗦长句，禁止硬编与句意无关的物理地点或道具，严禁翻译英文整句。
-   - primaryText：1 句最地道、最顺口的日常美式口语整句（首选，管说）。
-   - variants：1~2 句同一件事但不同语气/正式度的常见说法（备选，管听），toneHint 用简短中文说明语气差异。
+   - situation：严格不超过 10 个字的极简中文短语说明真正触发开口的交际诉求，禁止啰嗦长句，禁止硬编与句意无关的物理地点或道具，严禁翻译目标语整句。
+   - primaryText：1 句最地道、最顺口的${meta.label}（${meta.nativeLabel}）日常口语整句（首选，管说）。
+   - variants：1~2 句同一件事但不同语气/正式度的${meta.label}常见说法（备选，管听），toneHint 用简短中文说明语气差异。
    - intent：严格采用 CEFR《Threshold 1990》6 大交际功能枚举：[${CEFR_INTENT_CATEGORIES.join('、')}]。
      仅当该表达背后有明确交际功能时填 {"category":"严格取上述6个词之一","trigger":"1句极短说明"}，纯事务句设 null。
    - structure（每条表达必须提供顺向拆块与一句话逻辑，帮学习者戒掉倒序翻译）：
-     - forwardChunks（必填）：把 primaryText 按母语说话的顺向思维顺序拆成 2~4 个意群对象，每项 {"chunk":"英文原词切分","role":"2~4字镜头角色"}（例：[{"chunk":"Let me","role":"缓和起手"},{"chunk":"take a look","role":"顺手动作"},{"chunk":"this afternoon.","role":"时间补后"}]，严禁整句翻译）。
-     - logicTip（必填）：1 句不超过 30 字的简体中文大白话，点破“老外为什么这样组织这句话 / 哪个词块是灵魂”（不逐字翻译，不讲语法黑话）。
-     - logicItems（可选）：仅当明显命中以下 6 个固定标签之一时：[${DIFF_LOGIC_TAGS.join('、')}]，才填 1~2 项 {"polarity":"diff","tag":"标签名","abstractLogic":"标签名"}；未命中返回 []。
+     - forwardChunks（必填）：把 primaryText 按母语说话的顺向思维顺序拆成 2~4 个意群对象，每项 {"chunk":"原词切分","role":"2~4字镜头角色"}（严禁整句翻译）。
+     - logicTip（必填）：1 句不超过 30 字的简体中文大白话，点破“母语者为什么这样组织这句话 / 哪个词块是灵魂”（不逐字翻译，不讲语法黑话）。
+${logicItemsRule}
      - englishNote 留空字符串即可。
 `
+}
 
 const ScenarioDraftBatchSchema = z.object({
   expressions: z.array(GeneratedExpressionDraftSchema).min(1).max(6),
@@ -768,8 +780,8 @@ ${CHINESE_PLAIN_BASELINE}
         messages: [
           {
             role: 'system',
-            content: `${GARDENER_RULES}
-任务：阅读用户粘贴的外部语料（美剧台词/播客/文章段落），提炼 3~6 条最值得背下来直接开口用的地道口语整句，并给出建议归类的大场景与子场景。
+            content: `${buildGardenerRules(settings.targetLanguage)}
+任务：阅读用户粘贴的外部语料（剧集台词/播客/文章段落），提炼 3~6 条最值得背下来直接开口用的地道口语整句，并给出建议归类的大场景与子场景。
 严格返回 JSON：
 {"suggestedParentName":"...","suggestedScenarioName":"...","existingScenarioNodeId":null,"drafts":[{"situation":"...","primaryText":"...","variants":[{"text":"...","toneHint":"..."}],"intent":null,"structure":{"englishNote":"","logicItems":[],"logicTip":"...","forwardChunks":[{"chunk":"...","role":"..."}]}}]}`,
           },
@@ -863,7 +875,7 @@ ${CHINESE_PLAIN_BASELINE}
         config,
         temperature: 0.5,
         messages: [
-          { role: 'system', content: GARDENER_RULES },
+          { role: 'system', content: buildGardenerRules(settings.targetLanguage) },
           {
             role: 'user',
             content: `请为完整真实生活场景「${payload.categoryName} → ${payload.scenarioName}」（场景流：${payload.description || payload.scenarioName}）生成 4 条按真实对话推进顺序串联的地道口语表达（开场起手 → 承接回应 → 展开互动 → 自然收尾）。
@@ -896,7 +908,7 @@ ${CHINESE_PLAIN_BASELINE}
         config,
         temperature: 0.4,
         messages: [
-          { role: 'system', content: GARDENER_RULES },
+          { role: 'system', content: buildGardenerRules(settings.targetLanguage) },
           {
             role: 'user',
             content: `用户随手捕捉了一段中文想法或喜欢的英文台词：
@@ -999,6 +1011,7 @@ ${JSON.stringify(existingTreeSummary)}
   }) => {
     const settings = await idbReadSettings()
     const config = resolveClientLlm(settings)
+    const langMeta = TARGET_LANGUAGE_META[settings.targetLanguage]
     const userTurns =
       payload.history.filter((m) => m.role === 'user').length + (payload.userUtterance ? 1 : 0)
     const modePrompt = payload.crossScenario
@@ -1013,15 +1026,15 @@ ${JSON.stringify(existingTreeSummary)}
     const messages: Array<{ role: 'system' | 'user' | 'assistant'; content: string }> = [
       {
         role: 'system',
-        content: `You are a real native-English speaking partner (friend, colleague, or local) in a short 3-to-5-turn spoken conversation.
+        content: `You are a real native ${langMeta.englishName} speaking partner (friend, colleague, or local) in a short 3-to-5-turn spoken conversation.
 ${modePrompt}
 
-${ENGLISH_SPOKEN_BASELINE}
+${settings.targetLanguage === 'en' ? ENGLISH_SPOKEN_BASELINE : `Speak ONLY natural everyday ${langMeta.englishName} (${langMeta.nativeLabel}), avoiding textbook stiffness.`}
 
 Strict conversation rules:
 - FIRST AND FOREMOST, directly respond to the specific content of what the user JUST said. Never ignore their message or force them onto a canned script.
 - NEVER repeat a greeting, question, or topic you already asked in earlier turns. Always move the conversation forward naturally.
-- Reply ONLY in natural spoken English (1 to 2 short sentences max).
+- Reply ONLY in natural spoken ${langMeta.englishName} (1 to 2 short sentences max).
 - No grammar explanations, no Chinese, no bullet points, no emojis.${wrapUpHint}`,
       },
       {
@@ -1086,7 +1099,7 @@ ${CHINESE_PLAIN_BASELINE}
         : 'stella'
       : settings.tts.voice.trim() || 'alloy'
     const format = useDeepSeek ? 'wav' : 'mp3'
-    const cacheKey = `v3|${cleanText}|${voice}|${format}`
+    const cacheKey = `v3|${settings.targetLanguage}|${cleanText}|${voice}|${format}`
 
     const existingUrl = audioBlobUrlCache.get(cacheKey)
     if (existingUrl) return { cacheKey, audioUrl: existingUrl, cached: true }
@@ -1159,7 +1172,7 @@ ${CHINESE_PLAIN_BASELINE}
     form.append('file', audioBlob, 'speech.wav')
     if (!useDeepSeek) {
       form.append('model', settings.stt.model.trim() || 'whisper-1')
-      form.append('language', 'en')
+      form.append('language', TARGET_LANGUAGE_META[settings.targetLanguage].sttCode)
     }
     const endpoint = useDeepSeek ? `${baseUrl}/tools/asr` : `${baseUrl}/audio/transcriptions`
     const res = await fetch(endpoint, {

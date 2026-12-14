@@ -9,6 +9,7 @@ import {
   GeneratedExpressionDraftSchema,
   RefactorPlanSchema,
   SAME_LOGIC_TAG,
+  TARGET_LANGUAGE_META,
   normalizeIntentCategory,
   type CaptureSuggestion,
   type ExpressionStructure,
@@ -16,12 +17,13 @@ import {
   type GeneratedExpressionDraft,
   type LogicTag,
   type RefactorPlan,
+  type TargetLanguage,
   type TreeStoreData,
 } from '../../shared/types.js'
 import { chatCompleteJson } from '../llm/client.js'
 import { loadPrimaryLLMConfig } from '../llm/config-factory.js'
 import { CHINESE_PLAIN_BASELINE, ENGLISH_SPOKEN_BASELINE } from '../prompts/baseline.js'
-import { DEFAULT_DATA_DIR } from '../storage/json-store.js'
+import { DEFAULT_DATA_DIR, readRawSettings } from '../storage/json-store.js'
 
 /**
  * 园丁 Agent（专职内容生成与树重构建议，无联网、无直接落盘权限）
@@ -32,26 +34,40 @@ import { DEFAULT_DATA_DIR } from '../storage/json-store.js'
  * 4. 心理触发条件仅在确有跨场景交际心理时标注，纯事务表达设 null
  */
 
-const GARDENER_STYLE_RULES = `
-你是一位专为“具备研究生阅读基础、但想戒掉脑内中译英、练地道日常口语与听力”的学习者服务的英语表达设计师。
+function buildGardenerStyleRules(lang: TargetLanguage): string {
+  const meta = TARGET_LANGUAGE_META[lang]
+  const isEnglish = lang === 'en'
+  const spokenBaseline = isEnglish
+    ? ENGLISH_SPOKEN_BASELINE
+    : `【目标语种口语底线（${meta.label} · ${meta.nativeLabel}）】
+- 只生成最自然地道的${meta.spokenHint}。
+- 贴近母语者真实生活脱口而出的整句，严禁翻译腔和冗长书面句。`
 
-${ENGLISH_SPOKEN_BASELINE}
+  const logicItemsRule = isEnglish
+    ? `     - logicItems（可选，宁缺毋滥）：仅当这句话明显命中以下 6 个中英思维差异标签之一时：[${DIFF_LOGIC_TAGS.join('、')}]，才填 1~2 项 {"polarity":"diff","tag":"严格取上述6个标签之一","abstractLogic":"与tag完全相同"}；若未命中这 6 项，直接返回空数组 []，严禁自创标签词！`
+    : `     - logicItems：非英语语种直接返回空数组 []（差异说明写在 logicTip 即可）。`
+
+  return `
+你是一位专为“想戒掉脑内中译外、练地道日常${meta.label}口语与听力”的学习者服务的表达设计师。
+
+${spokenBaseline}
 
 ${CHINESE_PLAIN_BASELINE}
 
 严格遵守以下输出规则：
 1. 每条表达包含：
-   - situation：严格不超过 10 个字的极简中文短语说明真正触发开口的交际诉求（如“随口打招呼”“忙着工作，顺手反问”“平平淡淡，没啥新鲜事”），禁止啰嗦长句，禁止硬编与句意无关的物理地点或道具（如“在电梯里”“在茶水间”），严禁翻译英文整句。
-   - primaryText：1 句最地道、最顺口的日常美式口语整句（首选，管说）。
-   - variants：1~2 句同一件事但不同语气/正式度的常见说法（备选，管听），toneHint 用简短中文说明语气差异（如“更随口，适合铁哥们”“更客气正式”）。
+   - situation：严格不超过 10 个字的极简中文短语说明真正触发开口的交际诉求，禁止啰嗦长句，禁止硬编与句意无关的物理地点或道具，严禁翻译目标语整句。
+   - primaryText：1 句最地道、最顺口的${meta.label}（${meta.nativeLabel}）日常口语整句（首选，管说）。
+   - variants：1~2 句同一件事但不同语气/正式度的${meta.label}常见说法（备选，管听），toneHint 用简短中文说明语气差异。
    - intent：严格采用 CEFR《Threshold 1990》6 大交际功能枚举：[${CEFR_INTENT_CATEGORIES.join('、')}]。
      仅当该表达背后有明确交际功能时填 {"category":"严格取上述6个词之一","trigger":"1句极短说明"}，严禁自造其他分类词；纯事务句可设 null。
    - structure（每条表达必须提供顺向拆块与一句话逻辑，帮学习者戒掉倒序翻译）：
-     - forwardChunks（必填）：把 primaryText 按母语说话的顺向思维顺序拆成 2~4 个意群对象，每项 {"chunk":"英文原词切分","role":"2~4字镜头角色"}（例：[{"chunk":"Let me","role":"缓和起手"},{"chunk":"take a look","role":"顺手动作"},{"chunk":"this afternoon.","role":"时间补后"}]，严禁整句翻译）。
-     - logicTip（必填）：1 句不超过 30 字的简体中文大白话，点破“老外为什么这样组织这句话 / 哪个词块是灵魂”（不逐字翻译，不堆砌语法术语，例：“先用 Let me 缓和口气，take a look 比 read 更像日常顺手看一眼”）。
-     - logicItems（可选，宁缺毋滥）：仅当这句话明显命中以下 6 个中英思维差异标签之一时：[${DIFF_LOGIC_TAGS.join('、')}]，才填 1~2 项 {"polarity":"diff","tag":"严格取上述6个标签之一","abstractLogic":"与tag完全相同"}；若未命中这 6 项，直接返回空数组 []，严禁自创标签词！
+     - forwardChunks（必填）：把 primaryText 按母语说话的顺向思维顺序拆成 2~4 个意群对象，每项 {"chunk":"目标语原词切分","role":"2~4字镜头角色"}（严禁整句翻译）。
+     - logicTip（必填）：1 句不超过 30 字的简体中文大白话，点破“母语者为什么这样组织这句话 / 哪个词块是灵魂”（不逐字翻译，不堆砌语法术语）。
+${logicItemsRule}
      - englishNote 留空字符串即可。
 `
+}
 
 const ScenarioDraftBatchSchema = z.object({
   expressions: z.array(GeneratedExpressionDraftSchema).min(1).max(6),
@@ -182,13 +198,16 @@ export async function generateScenarioExpressions(
   input: { categoryName: string; scenarioName: string; description: string },
   dataDir: string = DEFAULT_DATA_DIR,
 ): Promise<GeneratedExpressionDraft[]> {
-  const config = await loadPrimaryLLMConfig(dataDir)
+  const [config, settings] = await Promise.all([
+    loadPrimaryLLMConfig(dataDir),
+    readRawSettings(dataDir),
+  ])
   const result = await chatCompleteJson(
     {
       config,
       temperature: 0.5,
       messages: [
-        { role: 'system', content: GARDENER_STYLE_RULES },
+        { role: 'system', content: buildGardenerStyleRules(settings.targetLanguage) },
         {
           role: 'user',
           content: `请为完整真实生活场景「${input.categoryName} → ${input.scenarioName}」（场景流：${input.description}）生成 4 条按真实对话推进顺序串联的地道口语表达（例如：1. 开场起手 → 2. 承接回应 → 3. 展开互动 → 4. 自然收尾）。
@@ -212,7 +231,10 @@ export async function captureThought(
   input: { userInput: string; tree: TreeStoreData },
   dataDir: string = DEFAULT_DATA_DIR,
 ): Promise<CaptureSuggestion> {
-  const config = await loadPrimaryLLMConfig(dataDir)
+  const [config, settings] = await Promise.all([
+    loadPrimaryLLMConfig(dataDir),
+    readRawSettings(dataDir),
+  ])
   const existingTreeSummary = input.tree.nodes.map((n) => ({
     id: n.id,
     name: n.name,
@@ -224,7 +246,7 @@ export async function captureThought(
       config,
       temperature: 0.4,
       messages: [
-        { role: 'system', content: GARDENER_STYLE_RULES },
+        { role: 'system', content: buildGardenerStyleRules(settings.targetLanguage) },
         {
           role: 'user',
           content: `用户随手捕捉了一段中文想法或喜欢的英文台词：
@@ -341,7 +363,15 @@ export async function explainExpressionStructure(
   input: { primaryText: string; situation: string },
   dataDir = DEFAULT_DATA_DIR,
 ): Promise<ExpressionStructure> {
-  const config = await loadPrimaryLLMConfig(dataDir)
+  const [config, settings] = await Promise.all([
+    loadPrimaryLLMConfig(dataDir),
+    readRawSettings(dataDir),
+  ])
+  const langMeta = TARGET_LANGUAGE_META[settings.targetLanguage]
+  const logicItemHint =
+    settings.targetLanguage === 'en'
+      ? `- logicItems（可选）：仅当明显命中以下 6 个固定标签之一时：[${DIFF_LOGIC_TAGS.join('、')}]，才填 1~2 项 {"polarity":"diff","tag":"标签名","abstractLogic":"标签名"}；未命中返回 []。`
+      : `- logicItems：返回空数组 []。`
   const raw = await chatCompleteJson(
     {
       config,
@@ -349,12 +379,12 @@ export async function explainExpressionStructure(
       messages: [
         {
           role: 'system',
-          content: `你是英语口语表达逻辑拆解助手。
+          content: `你是${langMeta.label}口语表达逻辑拆解助手。
 ${CHINESE_PLAIN_BASELINE}
-请对给定英文整句输出顺向拆块与一句话逻辑点破：
-- forwardChunks（必填）：把英文整句按母语说话的顺向思维顺序拆成 2~4 个意群对象，每项 {"chunk":"英文原词切分","role":"2~4字镜头角色"}（不逐字翻译）。
-- logicTip（必填）：1 句不超过 30 字的简体中文大白话，点破“老外为什么这样组织这句话 / 哪个词块是灵魂”（不逐字翻译，不讲语法黑话）。
-- logicItems（可选）：仅当明显命中以下 6 个固定标签之一时：[${DIFF_LOGIC_TAGS.join('、')}]，才填 1~2 项 {"polarity":"diff","tag":"标签名","abstractLogic":"标签名"}；未命中返回 []。
+请对给定${langMeta.label}整句输出顺向拆块与一句话逻辑点破：
+- forwardChunks（必填）：把整句按母语说话的顺向思维顺序拆成 2~4 个意群对象，每项 {"chunk":"原词切分","role":"2~4字镜头角色"}（不逐字翻译）。
+- logicTip（必填）：1 句不超过 30 字的简体中文大白话，点破“母语者为什么这样组织这句话 / 哪个词块是灵魂”（不逐字翻译，不讲语法黑话）。
+${logicItemHint}
 严格返回 JSON：{"forwardChunks":[{"chunk":"...","role":"..."}],"logicTip":"...","logicItems":[],"englishNote":""}`,
         },
         {
@@ -381,7 +411,10 @@ export async function extractCorpusExpressions(
   tree: TreeStoreData,
   dataDir = DEFAULT_DATA_DIR,
 ): Promise<ExtractCorpusResult> {
-  const config = await loadPrimaryLLMConfig(dataDir)
+  const [config, settings] = await Promise.all([
+    loadPrimaryLLMConfig(dataDir),
+    readRawSettings(dataDir),
+  ])
   const existingNodesSummary = tree.nodes.map((n) => ({
     id: n.id,
     name: n.name,
@@ -395,8 +428,8 @@ export async function extractCorpusExpressions(
       messages: [
         {
           role: 'system',
-          content: `${GARDENER_STYLE_RULES}
-任务：阅读用户粘贴的外部语料（可能是美剧台词、播客转录或英文段落），从中提炼 3~6 条最值得背下来直接开口用的地道口语整句，并判断它们最适合归入哪个物理场景。
+          content: `${buildGardenerStyleRules(settings.targetLanguage)}
+任务：阅读用户粘贴的外部语料（可能是剧集台词、播客转录或文章段落），从中提炼 3~6 条最值得背下来直接开口用的地道口语整句，并判断它们最适合归入哪个物理场景。
 - 优先提炼高频、自然、可直接复用的整句（避免过于生僻的专有名词或书面长难句）。
 - 若现有场景树里已有合适子场景，将 existingScenarioNodeId 填为其 id，并同时填好 suggestedParentName 和 suggestedScenarioName；否则 existingScenarioNodeId 填 null 并给出合适的大场景名和子场景名。
 严格返回 JSON：

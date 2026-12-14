@@ -1,6 +1,7 @@
 import { z } from 'zod'
 import {
   CoachSummaryGapSchema,
+  TARGET_LANGUAGE_META,
   type CoachMessage,
   type CoachSummaryGap,
   type ExpressionItem,
@@ -8,7 +9,7 @@ import {
 import { chatComplete, chatCompleteJson } from '../llm/client.js'
 import { loadPrimaryLLMConfig } from '../llm/config-factory.js'
 import { CHINESE_PLAIN_BASELINE, ENGLISH_SPOKEN_BASELINE } from '../prompts/baseline.js'
-import { DEFAULT_DATA_DIR } from '../storage/json-store.js'
+import { DEFAULT_DATA_DIR, readRawSettings } from '../storage/json-store.js'
 
 /**
  * 陪练 Agent（专职纯语音情景口语对练，无联网、无任何存储写入权限）
@@ -26,7 +27,11 @@ export async function generateCoachReply(
   },
   dataDir: string = DEFAULT_DATA_DIR,
 ): Promise<{ reply: string; turnIndex: number; suggestedEnd: boolean }> {
-  const config = await loadPrimaryLLMConfig(dataDir)
+  const [config, settings] = await Promise.all([
+    loadPrimaryLLMConfig(dataDir),
+    readRawSettings(dataDir),
+  ])
+  const langMeta = TARGET_LANGUAGE_META[settings.targetLanguage]
   const userTurns =
     input.history.filter((m) => m.role === 'user').length + (input.userUtterance ? 1 : 0)
 
@@ -39,15 +44,15 @@ export async function generateCoachReply(
       ? '\n- This is the final turn: react naturally to what the user just said, then wrap up and say goodbye casually so the chat ends smoothly.'
       : ''
 
-  const systemPrompt = `You are a real native-English speaking partner (friend, colleague, or local) in a short 3-to-5-turn spoken conversation.
+  const systemPrompt = `You are a real native ${langMeta.englishName} speaking partner (friend, colleague, or local) in a short 3-to-5-turn spoken conversation.
 ${modePrompt}
 
-${ENGLISH_SPOKEN_BASELINE}
+${settings.targetLanguage === 'en' ? ENGLISH_SPOKEN_BASELINE : `Speak ONLY natural everyday ${langMeta.englishName} (${langMeta.nativeLabel}), avoiding textbook stiffness.`}
 
 Strict conversation rules:
 - FIRST AND FOREMOST, directly respond to the specific content of what the user JUST said. Never ignore their message or force them onto a canned script.
 - NEVER repeat a greeting, question, or topic you already asked in earlier turns. Always move the conversation forward naturally.
-- Reply ONLY in natural spoken English (1 to 2 short sentences max).
+- Reply ONLY in natural spoken ${langMeta.englishName} (1 to 2 short sentences max).
 - No grammar explanations, no Chinese, no bullet points, no emojis.${wrapUpHint}`
 
   // 始终保留开场 user 触发句，保证严格的 system → user → assistant → user 交替，避免模型上下文失焦

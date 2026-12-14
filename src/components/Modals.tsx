@@ -3,6 +3,8 @@ import {
   CEFR_INTENT_META,
   DIFF_LOGIC_TAGS,
   LOGIC_TAG_META,
+  TARGET_LANGUAGES,
+  TARGET_LANGUAGE_META,
   TreeStoreDataSchema,
   type AppSettings,
   type CaptureSuggestion,
@@ -11,6 +13,7 @@ import {
   type MapMicroScenario,
   type RefactorPlan,
   type ScenarioMap,
+  type TargetLanguage,
 } from '../../shared/types'
 import { api, playSpeechText } from '../services/api'
 import { DESIGN_THEME_ASSETS } from '../shared/design-asset-registry'
@@ -665,6 +668,8 @@ export function SettingsModal({ onClose }: { onClose: () => void }) {
   const tree = useAppStore((s) => s.tree)
   const applySnapshot = useAppStore((s) => s.applySnapshot)
   const settings = useAppStore((s) => s.settings)
+  const hydrate = useAppStore((s) => s.hydrate)
+  const setActivePage = useAppStore((s) => s.setActivePage)
   const reloadSettings = useAppStore((s) => s.reloadSettings)
   const refreshRecommendation = useAppStore((s) => s.refreshRecommendation)
   const setTheme = useAppStore((s) => s.setTheme)
@@ -762,11 +767,19 @@ export function SettingsModal({ onClose }: { onClose: () => void }) {
   async function handleSave() {
     if (!form) return
     setSaving(true)
+    const langChanged = (settings?.targetLanguage ?? 'en') !== (form.targetLanguage ?? 'en')
     try {
       await api.saveSettings(form)
-      await reloadSettings()
-      await refreshRecommendation(false)
-      pushToast('配置已保存至本地 data/settings.json', 'success')
+      if (langChanged) {
+        await hydrate()
+        setActivePage('home')
+        const label = TARGET_LANGUAGE_META[form.targetLanguage ?? 'en'].label
+        pushToast(`已切换至「${label}」独立学习库`, 'success')
+      } else {
+        await reloadSettings()
+        await refreshRecommendation(false)
+        pushToast('配置已保存', 'success')
+      }
       onClose()
     } catch (err) {
       pushToast(err instanceof Error ? err.message : '保存设置失败', 'error')
@@ -856,6 +869,25 @@ export function SettingsModal({ onClose }: { onClose: () => void }) {
                   })}
                 </div>
               </SettingRow>
+
+              <div className="border-t pt-3.5" style={{ borderColor: 'var(--border-subtle)' }}>
+                <SettingRow label="学习语种（按语种独立分库）">
+                  <SelectField
+                    aria-label="学习语种"
+                    value={form.targetLanguage ?? 'en'}
+                    onChange={(e) =>
+                      setForm({ ...form, targetLanguage: e.target.value as TargetLanguage })
+                    }
+                    className="h-8 w-40 px-2.5 text-[12px]"
+                  >
+                    {TARGET_LANGUAGES.map((code) => (
+                      <option key={code} value={code}>
+                        {TARGET_LANGUAGE_META[code].label} · {TARGET_LANGUAGE_META[code].nativeLabel}
+                      </option>
+                    ))}
+                  </SelectField>
+                </SettingRow>
+              </div>
 
               <div className="border-t pt-3.5" style={{ borderColor: 'var(--border-subtle)' }}>
                 <SettingRow label="首页展示推荐理由">

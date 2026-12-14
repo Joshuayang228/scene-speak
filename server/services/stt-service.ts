@@ -1,5 +1,6 @@
+import { TARGET_LANGUAGE_META } from '../../shared/types.js'
 import { loadSTTConfig } from '../llm/config-factory.js'
-import { DEFAULT_DATA_DIR } from '../storage/json-store.js'
+import { DEFAULT_DATA_DIR, readRawSettings } from '../storage/json-store.js'
 import { isDeepSeekEndpoint } from './tts-service.js'
 
 /**
@@ -17,7 +18,8 @@ export async function transcribeAudio(
     throw new Error('未检测到有效录音内容')
   }
 
-  const config = await loadSTTConfig(dataDir)
+  const [config, settings] = await Promise.all([loadSTTConfig(dataDir), readRawSettings(dataDir)])
+  const sttLang = TARGET_LANGUAGE_META[settings.targetLanguage].sttCode
   if (
     !config.apiKey &&
     !config.baseUrl.includes('localhost') &&
@@ -37,7 +39,7 @@ export async function transcribeAudio(
 
   if (!useDeepSeek) {
     form.append('model', config.model)
-    form.append('language', 'en')
+    form.append('language', sttLang)
   }
 
   const controller = new AbortController()

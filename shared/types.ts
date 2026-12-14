@@ -244,6 +244,64 @@ export const ThemeIdSchema = z.preprocess((val) => {
   return val
 }, z.enum(['porcelain-blue', 'yao-stone', 'song-smoke', 'deep-plum']))
 
+export const TARGET_LANGUAGES = ['en', 'ja', 'ko', 'es', 'fr', 'de'] as const
+export const TargetLanguageSchema = z.enum(TARGET_LANGUAGES)
+export type TargetLanguage = z.infer<typeof TargetLanguageSchema>
+
+export const TARGET_LANGUAGE_META: Record<
+  TargetLanguage,
+  {
+    label: string
+    nativeLabel: string
+    englishName: string
+    sttCode: string
+    spokenHint: string
+  }
+> = {
+  en: {
+    label: '英语',
+    nativeLabel: 'English',
+    englishName: 'English',
+    sttCode: 'en',
+    spokenHint: '地道日常美式口语',
+  },
+  ja: {
+    label: '日语',
+    nativeLabel: '日本語',
+    englishName: 'Japanese',
+    sttCode: 'ja',
+    spokenHint: '自然日常日语口语（按场合合理使用礼貌体/简体，避免教科书腔）',
+  },
+  ko: {
+    label: '韩语',
+    nativeLabel: '한국어',
+    englishName: 'Korean',
+    sttCode: 'ko',
+    spokenHint: '自然日常韩语口语（优先常用해요体，避免生硬书面语）',
+  },
+  es: {
+    label: '西班牙语',
+    nativeLabel: 'Español',
+    englishName: 'Spanish',
+    sttCode: 'es',
+    spokenHint: '自然日常西班牙语口语（简洁地道，避免书面长句）',
+  },
+  fr: {
+    label: '法语',
+    nativeLabel: 'Français',
+    englishName: 'French',
+    sttCode: 'fr',
+    spokenHint: '自然日常法语口语（贴近母语者日常表达，避免过分正式书面语）',
+  },
+  de: {
+    label: '德语',
+    nativeLabel: 'Deutsch',
+    englishName: 'German',
+    sttCode: 'de',
+    spokenHint: '自然日常德语口语（简洁直白，贴近日常交流）',
+  },
+}
+
 export const AppSettingsSchema = z.object({
   llm: z.object({
     provider: LLMProviderSchema.default('auto'),
@@ -271,6 +329,7 @@ export const AppSettingsSchema = z.object({
   }),
   theme: ThemeIdSchema.default('porcelain-blue'),
   showRecommendationReason: z.boolean().default(true),
+  targetLanguage: TargetLanguageSchema.default('en'),
 })
 export type AppSettings = z.infer<typeof AppSettingsSchema>
 

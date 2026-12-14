@@ -1,4 +1,10 @@
-import { AppSettingsSchema, TreeStoreDataSchema, type AppSettings, type TreeStoreData } from '../../shared/types'
+import {
+  AppSettingsSchema,
+  TreeStoreDataSchema,
+  type AppSettings,
+  type TargetLanguage,
+  type TreeStoreData,
+} from '../../shared/types'
 
 /**
  * 手机端纯本地持久化存储（IndexedDB）
@@ -23,6 +29,7 @@ const DEFAULT_SETTINGS: AppSettings = AppSettingsSchema.parse({
   stt: { baseUrl: '', apiKey: '', model: 'whisper-1' },
   theme: 'porcelain-blue',
   showRecommendationReason: true,
+  targetLanguage: 'en',
 })
 
 function createEmptyTree(): TreeStoreData {
@@ -75,19 +82,28 @@ async function kvSet<T>(key: string, value: T): Promise<void> {
   })
 }
 
-export async function idbReadTree(): Promise<TreeStoreData> {
-  const raw = await kvGet<unknown>('tree')
+function resolveTreeStorageKey(lang: TargetLanguage): string {
+  return lang === 'en' ? 'tree' : `tree:${lang}`
+}
+
+export async function idbReadTree(lang?: TargetLanguage): Promise<TreeStoreData> {
+  const activeLang = lang ?? (await idbReadSettings()).targetLanguage
+  const raw = await kvGet<unknown>(resolveTreeStorageKey(activeLang))
   if (!raw) return createEmptyTree()
   const parsed = TreeStoreDataSchema.safeParse(raw)
   return parsed.success ? parsed.data : createEmptyTree()
 }
 
-export async function idbWriteTree(data: TreeStoreData): Promise<TreeStoreData> {
+export async function idbWriteTree(
+  data: TreeStoreData,
+  lang?: TargetLanguage,
+): Promise<TreeStoreData> {
+  const activeLang = lang ?? (await idbReadSettings()).targetLanguage
   const stamped = TreeStoreDataSchema.parse({
     ...data,
     updatedAt: new Date().toISOString(),
   })
-  await kvSet('tree', stamped)
+  await kvSet(resolveTreeStorageKey(activeLang), stamped)
   return stamped
 }
 

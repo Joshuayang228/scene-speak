@@ -390,7 +390,7 @@ export function VoiceCoachModal({
             className="gap-2 rounded-full px-5"
           >
             {recording ? <Square size={14} /> : <Mic size={15} />}
-            <span>{recording ? '说完点击发送' : '开口说英文'}</span>
+            <span>{recording ? '说完点击发送' : '点击开口说'}</span>
           </ActionButton>
         </div>
       )}

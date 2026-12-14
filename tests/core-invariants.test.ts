@@ -28,7 +28,12 @@ import {
   updateExpressionMastery,
 } from '../server/services/tree-service.js'
 import { buildTtsCacheKey, patchStreamingWavHeader } from '../server/services/tts-service.js'
-import { readScenarioMap, resolveSafeDataPath } from '../server/storage/json-store.js'
+import {
+  readScenarioMap,
+  readTreeData,
+  resolveSafeDataPath,
+  writeRawSettings,
+} from '../server/storage/json-store.js'
 
 const sampleDraftWithIntent: GeneratedExpressionDraft = {
   situation: '今晚抽不开身，礼貌拒绝约饭',
@@ -304,5 +309,33 @@ describe('核心领域不变量与安全门禁', () => {
     const afterDelete = await deleteScenarioNode(parentNode.id, tmpDir)
     expect(afterDelete.nodes).toHaveLength(0)
     expect(afterDelete.expressions).toHaveLength(0)
+  })
+
+  it('多语言按语种独立分库：切换语种读写完全隔离且英语兼容 tree.json', async () => {
+    const enNode = await ensureScenarioPath(
+      { parentName: '日常社交', scenarioName: '英语寒暄' },
+      tmpDir,
+    )
+    expect(enNode.data.nodes.some((n) => n.name === '英语寒暄')).toBe(true)
+
+    const jaSettings = AppSettingsSchema.parse({
+      llm: {},
+      auxLlm: {},
+      tts: {},
+      stt: {},
+      targetLanguage: 'ja',
+    })
+    await writeRawSettings(jaSettings, tmpDir)
+
+    const jaEmpty = await readTreeData(tmpDir)
+    expect(jaEmpty.nodes).toHaveLength(0)
+
+    await ensureScenarioPath({ parentName: '日常社交', scenarioName: '日语点餐' }, tmpDir)
+    const jaAfter = await readTreeData(tmpDir, 'ja')
+    const enAfter = await readTreeData(tmpDir, 'en')
+    expect(jaAfter.nodes.some((n) => n.name === '日语点餐')).toBe(true)
+    expect(jaAfter.nodes.some((n) => n.name === '英语寒暄')).toBe(false)
+    expect(enAfter.nodes.some((n) => n.name === '英语寒暄')).toBe(true)
+    expect(enAfter.nodes.some((n) => n.name === '日语点餐')).toBe(false)
   })
 })

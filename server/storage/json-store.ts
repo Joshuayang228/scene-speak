@@ -4,9 +4,11 @@ import { randomUUID } from 'node:crypto'
 import {
   AppSettingsSchema,
   ScenarioMapSchema,
+  TargetLanguageSchema,
   TreeStoreDataSchema,
   type AppSettings,
   type ScenarioMap,
+  type TargetLanguage,
   type TreeStoreData,
 } from '../../shared/types.js'
 
@@ -45,8 +47,22 @@ export function createEmptyTreeData(): TreeStoreData {
   }
 }
 
-export async function readTreeData(dataDir: string = DEFAULT_DATA_DIR): Promise<TreeStoreData> {
-  const filePath = resolveSafeDataPath(dataDir, 'tree.json')
+/**
+ * 按语种映射独立场景树文件名：
+ * - en 保持 tree.json，100% 兼容老用户数据
+ * - 其他语种映射为 tree.<lang>.json，经过白名单枚举校验防路径穿越
+ */
+export function resolveTreeFileName(lang: TargetLanguage): string {
+  const safeLang = TargetLanguageSchema.parse(lang)
+  return safeLang === 'en' ? 'tree.json' : `tree.${safeLang}.json`
+}
+
+export async function readTreeData(
+  dataDir: string = DEFAULT_DATA_DIR,
+  lang?: TargetLanguage,
+): Promise<TreeStoreData> {
+  const activeLang = lang ?? (await readRawSettings(dataDir)).targetLanguage
+  const filePath = resolveSafeDataPath(dataDir, resolveTreeFileName(activeLang))
   try {
     const raw = await fs.readFile(filePath, 'utf-8')
     return TreeStoreDataSchema.parse(JSON.parse(raw))
@@ -63,12 +79,14 @@ export async function readTreeData(dataDir: string = DEFAULT_DATA_DIR): Promise<
 export async function writeTreeData(
   data: TreeStoreData,
   dataDir: string = DEFAULT_DATA_DIR,
+  lang?: TargetLanguage,
 ): Promise<TreeStoreData> {
+  const activeLang = lang ?? (await readRawSettings(dataDir)).targetLanguage
   const validated = TreeStoreDataSchema.parse({
     ...data,
     updatedAt: new Date().toISOString(),
   })
-  const filePath = resolveSafeDataPath(dataDir, 'tree.json')
+  const filePath = resolveSafeDataPath(dataDir, resolveTreeFileName(activeLang))
   await atomicWriteJson(filePath, validated)
   return validated
 }
