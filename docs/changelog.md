@@ -7,6 +7,9 @@
 ## [未发布]
 
 ### Added
+- v2 全面升级（Web + Android 双端同步）：支持单条表达行内编辑、场景重命名与级联删除、详情页「待巩固」一键筛选与连播、侧栏全局搜索、外部语料（台词/播客/文章）批量提炼导入
+- 多语言独立分库引擎：支持英语 / 日语 / 韩语 / 西班牙语 / 法语 / 德语切换，按语种完全隔离存储（英语兼容 `data/tree.json`），提示词、顺向拆块、TTS/STT 与语音对练全链路语种自适应
+- Android 深度体验与发版流水线：新增原生 `AudioKeepAliveService`（熄屏后台连播保活）与 `SceneSpeakNativePlugin`（系统原生分享导出 JSON），新增 `.github/workflows/release-apk.yml` 支持 tag 自动构建发版 APK
 - 安卓单机版 APK（Capacitor + 纯本地 `IndexedDB` 离线存储与 WAV 音频缓存 + `CapacitorHttp` 原生直连 + 设置页 JSON 导出/导入备份），出门脱离电脑独立运行并原生支持语音对练开麦
 - 项目冷启动与四维文档体系（`AGENTS.md`、4 张产品模块卡、`architecture.md`、`quality.md` 与账本）
 - 纯 TypeScript 全栈 MVP：物理场景树 + 动态意图统计视图 + 5+1 对称逻辑总分拆解

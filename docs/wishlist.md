@@ -13,7 +13,7 @@
 - [ ] 后续如需训练英文写作/书面输出时，再按需为对练模块开放打字输入模式 — 2026-12-13 业务讨论决策
 - [x] 后续本地 Web 稳定后，通过 Capacitor 打包为独立安卓 APK（已完成单机离线 `IndexedDB` + `CapacitorHttp` + `app-debug.apk` 构建） — 2026-12-14 已完成
 - [ ] 首页按需补一行极轻「继续上次未掌握场景」直达入口（等学满 5+ 场景后减少进侧栏点击步数） — 2026-12-14 真机体验复盘
-- [ ] 安卓端升级原生系统分享导出 JSON（`@capacitor/share` / `Filesystem`）与熄屏后台连播支持 — 2026-12-14 真机体验复盘
+- [x] 安卓端升级原生系统分享导出 JSON（原生 `FileProvider` + `Intent.ACTION_SEND`）与熄屏后台连播支持（`mediaPlayback` 前台服务 + WakeLock） — 2026-12-15 已完成
 
 ## 灵感
 

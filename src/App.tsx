@@ -19,7 +19,13 @@ import {
   SettingsModal,
 } from './components/Modals'
 import { VoiceCoachModal } from './components/VoiceCoachModal'
-import { api, playSpeechText, stopActiveAudio } from './services/api'
+import {
+  api,
+  playSpeechText,
+  startBackgroundKeepAlive,
+  stopActiveAudio,
+  stopBackgroundKeepAlive,
+} from './services/api'
 import {
   useAppStore,
   type PlaybackSpeed,
@@ -347,6 +353,7 @@ export default function App() {
     if (playlistActive) {
       playlistCancelRef.current = true
       stopActiveAudio()
+      void stopBackgroundKeepAlive()
       setPlaylistActive(false)
       setPlayingExprId(null)
       return
@@ -357,6 +364,7 @@ export default function App() {
     }
     playlistCancelRef.current = false
     setPlaylistActive(true)
+    void startBackgroundKeepAlive(`连播中 · ${activeScopeTitle}`)
     const pauseMs = blindMode ? 1800 : 700
     try {
       for (const expr of visibleExpressions) {
@@ -371,6 +379,7 @@ export default function App() {
         pushToast(err instanceof Error ? err.message : '连播中断', 'error')
       }
     } finally {
+      void stopBackgroundKeepAlive()
       setPlaylistActive(false)
       setPlayingExprId(null)
     }

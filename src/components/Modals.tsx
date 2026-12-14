@@ -15,7 +15,7 @@ import {
   type ScenarioMap,
   type TargetLanguage,
 } from '../../shared/types'
-import { api, playSpeechText } from '../services/api'
+import { api, exportJsonBackup, playSpeechText } from '../services/api'
 import { DESIGN_THEME_ASSETS } from '../shared/design-asset-registry'
 import { APP_ICONS } from '../shared/icon-registry'
 import {
@@ -788,15 +788,15 @@ export function SettingsModal({ onClose }: { onClose: () => void }) {
     }
   }
 
-  function handleExportBackup() {
-    const blob = new Blob([JSON.stringify(tree, null, 2)], { type: 'application/json' })
-    const url = URL.createObjectURL(blob)
-    const a = document.createElement('a')
-    a.href = url
-    a.download = `scenario-english-backup-${new Date().toISOString().slice(0, 10)}.json`
-    a.click()
-    URL.revokeObjectURL(url)
-    pushToast('已导出场景库 JSON 备份', 'success')
+  async function handleExportBackup() {
+    try {
+      const lang = form?.targetLanguage ?? settings?.targetLanguage ?? 'en'
+      const fileName = `scenespeak-backup-${lang}-${new Date().toISOString().slice(0, 10)}.json`
+      await exportJsonBackup(fileName, JSON.stringify(tree, null, 2))
+      pushToast('已导出场景库 JSON 备份', 'success')
+    } catch (err) {
+      pushToast(err instanceof Error ? err.message : '导出备份失败', 'error')
+    }
   }
 
   async function handleImportBackup(e: ChangeEvent<HTMLInputElement>) {

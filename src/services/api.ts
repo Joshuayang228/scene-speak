@@ -1,4 +1,4 @@
-import { Capacitor } from '@capacitor/core'
+import { Capacitor, registerPlugin } from '@capacitor/core'
 import type {
   AppSettings,
   CaptureSuggestion,
@@ -237,6 +237,72 @@ export function stopActiveAudio(): void {
     activeAudioFinish = null
     finish()
   }
+}
+
+interface SceneSpeakNativeBridge {
+  startKeepAlive(options: { title: string }): Promise<void>
+  stopKeepAlive(): Promise<void>
+  shareJsonBackup(options: { fileName: string; content: string }): Promise<{ ok: boolean }>
+}
+
+const SceneSpeakNative = registerPlugin<SceneSpeakNativeBridge>('SceneSpeakNative')
+
+/**
+ * 开启连播后台保活（Android 端启动 mediaPlayback 前台服务与 WakeLock；同时写入浏览器 MediaSession 元信息）
+ */
+export async function startBackgroundKeepAlive(title: string): Promise<void> {
+  if ('mediaSession' in navigator && typeof MediaMetadata !== 'undefined') {
+    try {
+      navigator.mediaSession.metadata = new MediaMetadata({
+        title,
+        artist: 'SceneSpeak',
+      })
+      navigator.mediaSession.playbackState = 'playing'
+    } catch {
+      // 忽略不支持 MediaSession 的环境
+    }
+  }
+  if (Capacitor.isNativePlatform()) {
+    try {
+      await SceneSpeakNative.startKeepAlive({ title })
+    } catch (err) {
+      console.warn('[BackgroundKeepAlive] 启动后台保活失败：', err)
+    }
+  }
+}
+
+export async function stopBackgroundKeepAlive(): Promise<void> {
+  if ('mediaSession' in navigator) {
+    try {
+      navigator.mediaSession.playbackState = 'none'
+    } catch {
+      // 忽略
+    }
+  }
+  if (Capacitor.isNativePlatform()) {
+    try {
+      await SceneSpeakNative.stopKeepAlive()
+    } catch (err) {
+      console.warn('[BackgroundKeepAlive] 停止后台保活失败：', err)
+    }
+  }
+}
+
+/**
+ * 导出 JSON 备份：Android 单机版拉起系统原生分享面板，桌面 Web 端触发文件下载
+ */
+export async function exportJsonBackup(fileName: string, content: string): Promise<void> {
+  if (Capacitor.isNativePlatform()) {
+    await SceneSpeakNative.shareJsonBackup({ fileName, content })
+    return
+  }
+  const blob = new Blob([content], { type: 'application/json' })
+  const url = URL.createObjectURL(blob)
+  const a = document.createElement('a')
+  a.href = url
+  a.download = fileName
+  a.click()
+  URL.revokeObjectURL(url)
 }
 
 export async function playSpeechText(text: string, speed = 1.0): Promise<void> {
