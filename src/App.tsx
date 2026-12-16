@@ -407,13 +407,14 @@ export default function App() {
           </button>
         </div>
 
-        {/* 侧栏全局搜索：仅在库内有表达时展示，无边框轻底融入侧栏 */}
+        {/* 侧栏全局搜索：对齐 Foundation 语义边框与聚焦态，仅库内有表达时展示 */}
         {tree.expressions.length > 0 && (
           <div className="px-2.5 pt-3 pb-2 md:pt-0">
             <div
-              className="flex items-center gap-1.5 rounded-[var(--radius-md)] px-2.5 py-1.5"
+              className="flex items-center gap-1.5 rounded-[var(--radius-control)] border px-2.5 py-1.5 transition-colors focus-within:border-[color-mix(in_srgb,var(--accent)_48%,var(--border-color))]"
               style={{
-                backgroundColor: 'color-mix(in srgb, var(--bg-tertiary) 55%, transparent)',
+                borderColor: 'var(--border-color)',
+                backgroundColor: 'color-mix(in srgb, var(--card-bg) 82%, transparent)',
               }}
             >
               <SearchIcon size={14} className="shrink-0" style={{ color: 'var(--text-muted)' }} />
@@ -423,7 +424,7 @@ export default function App() {
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder="搜索表达..."
                 aria-label="搜索已学表达"
-                className="min-w-0 flex-1 bg-transparent text-[13.5px] outline-none sm:text-[12.5px]"
+                className="min-w-0 flex-1 bg-transparent text-[13px] outline-none"
                 style={{ color: 'var(--text-primary)' }}
               />
               {searchQuery && (
@@ -441,15 +442,16 @@ export default function App() {
           </div>
         )}
 
-        {/* 视角切换：与侧栏等宽的柔和轻底双列切换，避免与上方按钮形成双胶囊打架 */}
+        {/* 视角切换：对齐 Foundation SegmentedControl 轨道边框与选中态层级 */}
         {!searchQuery.trim() && (
         <div className={`px-2.5 pb-2 ${tree.expressions.length === 0 ? 'pt-3 md:pt-0' : ''}`}>
           <div
             role="group"
             aria-label="目录视角"
-            className="grid grid-cols-2 rounded-[var(--radius-md)] p-0.5"
+            className="grid grid-cols-2 rounded-[var(--radius-control)] border p-0.5"
             style={{
-              backgroundColor: 'color-mix(in srgb, var(--bg-tertiary) 72%, transparent)',
+              borderColor: 'color-mix(in srgb, var(--border-color) 75%, transparent)',
+              backgroundColor: 'color-mix(in srgb, var(--bg-tertiary) 85%, transparent)',
             }}
           >
             {(
@@ -465,12 +467,12 @@ export default function App() {
                   type="button"
                   aria-pressed={active}
                   onClick={() => setViewMode(tab.id as ViewMode)}
-                  className="cursor-pointer rounded-[8px] py-1.5 text-center text-[14px] transition-all sm:py-1 sm:text-[12px]"
+                  className="cursor-pointer rounded-[8px] py-1.5 text-center text-[13px] transition-all hover:text-[var(--text-primary)] sm:py-1 sm:text-[12px]"
                   style={{
                     backgroundColor: active ? 'var(--card-bg)' : 'transparent',
-                    color: active ? 'var(--text-primary)' : 'var(--text-muted)',
+                    color: active ? 'var(--text-primary)' : 'var(--text-secondary)',
                     fontWeight: active ? 500 : 400,
-                    boxShadow: active ? '0 1px 2px rgba(0,0,0,0.05)' : undefined,
+                    boxShadow: active ? '0 1px 2px rgba(0,0,0,0.06)' : undefined,
                   }}
                 >
                   {tab.label}

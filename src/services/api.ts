@@ -128,6 +128,17 @@ const webApi = {
       body: JSON.stringify({ corpusText }),
     }),
 
+  askExpression: (body: {
+    situation: string
+    primaryText: string
+    variants?: string[]
+    question: string
+  }) =>
+    requestJson<{ answer: string }>('/api/gardener/ask-expression', {
+      method: 'POST',
+      body: JSON.stringify(body),
+    }),
+
   previewRefactor: (nodeId: string, instruction?: string) =>
     requestJson<{ plan: RefactorPlan }>('/api/gardener/refactor-preview', {
       method: 'POST',

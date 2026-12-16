@@ -843,6 +843,41 @@ ${CHINESE_PLAIN_BASELINE}
     return { result }
   },
 
+  askExpression: async (payload: {
+    situation: string
+    primaryText: string
+    variants?: string[]
+    question: string
+  }): Promise<{ answer: string }> => {
+    const settings = await idbReadSettings()
+    const config = resolveClientLlm(settings)
+    const langMeta = TARGET_LANGUAGE_META[settings.targetLanguage]
+    const answer = await clientChatComplete({
+      config,
+      temperature: 0.4,
+      messages: [
+        {
+          role: 'system',
+          content: `你是${langMeta.label}口语答疑助手。用户正在学习一张场景表达卡片，对其中某个生词或用法逻辑有疑问。
+${CHINESE_PLAIN_BASELINE}
+回答规则：
+- 只用 2~3 句简体中文大白话直接回答问题（总字数不超过 110 字），说完就停。
+- 查词时：先给在这句话里的核心意思与画面感，再补一句最常用的引申或搭配。
+- 问“为什么这么说/为什么用某个词”时：直接点破母语者的底层逻辑或语感差别，不背语法术语、不使用列表符号。`,
+        },
+        {
+          role: 'user',
+          content: `卡片情境：${payload.situation}\n首选整句：${payload.primaryText}${
+            payload.variants && payload.variants.length > 0
+              ? `\n其他说法：${payload.variants.join(' / ')}`
+              : ''
+          }\n用户问题：${payload.question}`,
+        },
+      ],
+    })
+    return { answer }
+  },
+
   applyRefactor: async (plan: RefactorPlan) => {
     const data = await idbReadTree()
     const tempIdMap = new Map<string, string>()

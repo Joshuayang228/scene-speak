@@ -12,6 +12,7 @@ import {
 } from '../../shared/types.js'
 import { generateCoachReply, summarizeCoachSession } from '../agents/coach-agent.js'
 import {
+  askExpressionQuestion,
   captureThought,
   explainExpressionStructure,
   extractCorpusExpressions,
@@ -307,6 +308,23 @@ export function createApiRouter(dataDir: string = DEFAULT_DATA_DIR): express.Rou
       const tree = await getTree(dataDir)
       const result = await extractCorpusExpressions(corpusText, tree, dataDir)
       res.json({ result })
+    } catch (err) {
+      sendFriendlyError(res, err, 500)
+    }
+  })
+
+  router.post('/gardener/ask-expression', async (req: Request, res: Response) => {
+    try {
+      const body = z
+        .object({
+          situation: z.string().min(1),
+          primaryText: z.string().min(1),
+          variants: z.array(z.string()).optional(),
+          question: z.string().min(1),
+        })
+        .parse(req.body)
+      const answer = await askExpressionQuestion(body, dataDir)
+      res.json({ answer })
     } catch (err) {
       sendFriendlyError(res, err, 500)
     }

@@ -1,4 +1,4 @@
-import { useState, type ChangeEvent } from 'react'
+import { useState, type ChangeEvent, type KeyboardEvent } from 'react'
 import type { ExpressionItem } from '../../shared/types'
 import { api, playSpeechText } from '../services/api'
 import { APP_ICONS } from '../shared/icon-registry'
@@ -34,6 +34,10 @@ export function ExpressionCard({
   const [playingKey, setPlayingKey] = useState<string | null>(null)
   const [confirmDelete, setConfirmDelete] = useState(false)
   const [explaining, setExplaining] = useState(false)
+  const [askOpen, setAskOpen] = useState(false)
+  const [askInput, setAskInput] = useState('')
+  const [asking, setAsking] = useState(false)
+  const [askAnswer, setAskAnswer] = useState<string | null>(null)
   const [editing, setEditing] = useState(false)
   const [savingEdit, setSavingEdit] = useState(false)
   const [editSituation, setEditSituation] = useState(item.situation)
@@ -83,8 +87,30 @@ export function ExpressionCard({
       const snap = await api.promoteVariant(item.id, variantId)
       applySnapshot(snap)
       pushToast('已设为首选表达', 'success')
+      // 换句后自动后台重拆新主句的顺向意群与逻辑点破，无需手动点击补全
+      void handleExplain()
     } catch (err) {
       pushToast(err instanceof Error ? err.message : '切换首选失败', 'error')
+    }
+  }
+
+  async function handleAskSubmit() {
+    const q = askInput.trim()
+    if (!q || asking) return
+    setAsking(true)
+    try {
+      const res = await api.askExpression({
+        situation: item.situation,
+        primaryText: item.primaryText,
+        variants: item.variants.map((v) => v.text),
+        question: q,
+      })
+      setAskAnswer(res.answer)
+      setAskInput('')
+    } catch (err) {
+      pushToast(err instanceof Error ? err.message : '答疑失败，请稍后重试', 'error')
+    } finally {
+      setAsking(false)
     }
   }
 
@@ -477,6 +503,65 @@ export function ExpressionCard({
               </div>
             </div>
           )}
+
+          {/* 展开区底部极简「问一句」：查生词或追问用法逻辑，平时收成一行轻文字 */}
+          <div className="pt-1" onClick={(e) => e.stopPropagation()}>
+            {!askOpen ? (
+              <button
+                type="button"
+                onClick={() => setAskOpen(true)}
+                className="cursor-pointer text-[12px] transition-opacity hover:opacity-80"
+                style={{ color: 'var(--text-muted)' }}
+              >
+                问一句
+              </button>
+            ) : (
+              <div className="space-y-2.5">
+                <div className="flex items-center gap-1.5">
+                  <TextField
+                    appearance="outlined"
+                    value={askInput}
+                    onChange={(e: ChangeEvent<HTMLInputElement>) => setAskInput(e.target.value)}
+                    onKeyDown={(e: KeyboardEvent<HTMLInputElement>) => {
+                      if (e.key === 'Enter') void handleAskSubmit()
+                      if (e.key === 'Escape') setAskOpen(false)
+                    }}
+                    placeholder="查生词或追问用法，如：为啥用 go"
+                    aria-label="追问生词或用法"
+                    className="h-8 flex-1 px-2.5 text-[13px]"
+                  />
+                  <ActionButton
+                    variant="solid"
+                    tone="accent"
+                    disabled={asking || !askInput.trim()}
+                    onClick={() => void handleAskSubmit()}
+                    className="h-8 shrink-0 gap-1 px-3 text-[12px]"
+                  >
+                    {asking && <LoadingIcon size={12} className="animate-spin" />}
+                    <span>{asking ? '思考中' : '问'}</span>
+                  </ActionButton>
+                  <ActionButton
+                    variant="plain"
+                    onClick={() => {
+                      setAskOpen(false)
+                      setAskAnswer(null)
+                    }}
+                    className="h-8 shrink-0 px-2 text-[12px]"
+                  >
+                    收起
+                  </ActionButton>
+                </div>
+                {askAnswer && (
+                  <p
+                    className="text-[13px] leading-relaxed"
+                    style={{ color: 'var(--text-secondary)' }}
+                  >
+                    {askAnswer}
+                  </p>
+                )}
+              </div>
+            )}
+          </div>
             </>
           )}
         </div>
