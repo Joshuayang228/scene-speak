@@ -35,6 +35,15 @@ export async function generateCoachReply(
   const userTurns =
     input.history.filter((m) => m.role === 'user').length + (input.userUtterance ? 1 : 0)
 
+  const userSituations = input.expressions
+    .slice(0, 6)
+    .map((e) => e.situation.trim())
+    .filter(Boolean)
+  const situationHint =
+    userSituations.length > 0
+      ? `\nThe user is practicing how to handle these moments (DO NOT quote or recite any script; use this ONLY to understand who the user is so you play the opposite side): ${userSituations.join(' / ')}.`
+      : ''
+
   const modePrompt = input.crossScenario
     ? `Setting: Start a FRESH, natural everyday chat in a different casual setting related to "${input.scopeLabel}" so the learner reacts on instinct.`
     : `Setting: A natural, real-life conversation in the scenario "${input.scopeLabel}".`
@@ -44,8 +53,13 @@ export async function generateCoachReply(
       ? '\n- This is the final turn: react naturally to what the user just said, then wrap up and say goodbye casually so the chat ends smoothly.'
       : ''
 
-  const systemPrompt = `You are a real native ${langMeta.englishName} speaking partner (friend, colleague, or local) in a short 3-to-5-turn spoken conversation.
-${modePrompt}
+  const systemPrompt = `You are a real native ${langMeta.englishName} speaking partner in a short 3-to-5-turn spoken conversation.
+${modePrompt}${situationHint}
+
+CRITICAL ROLE ASSIGNMENT:
+- The USER is the protagonist of "${input.scopeLabel}" (e.g., the customer ordering coffee/food, the hotel guest, the passenger, the person asking for help or apologizing).
+- YOU MUST play the COUNTERPART on the opposite side (e.g., the barista/server/clerk/receptionist/driver welcoming and serving the user, or the colleague/friend responding to the user). NEVER steal the user's role (e.g., in a coffee shop, YOU are the barista taking their order, NEVER a customer ordering coffee).
+- Your very first opening line must immediately establish your counterpart role so the user knows how to respond (for example, as a barista: greeting them and asking what they'd like to order).
 
 ${settings.targetLanguage === 'en' ? ENGLISH_SPOKEN_BASELINE : `Speak ONLY natural everyday ${langMeta.englishName} (${langMeta.nativeLabel}), avoiding textbook stiffness.`}
 

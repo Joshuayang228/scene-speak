@@ -1022,9 +1022,19 @@ ${JSON.stringify(existingTreeSummary)}
     userUtterance?: string
     crossScenario?: boolean
   }) => {
-    const settings = await idbReadSettings()
+    const [settings, tree] = await Promise.all([idbReadSettings(), idbReadTree()])
     const config = resolveClientLlm(settings)
     const langMeta = TARGET_LANGUAGE_META[settings.targetLanguage]
+    const idSet = new Set(payload.expressionIds)
+    const userSituations = tree.expressions
+      .filter((e) => idSet.has(e.id))
+      .slice(0, 6)
+      .map((e) => e.situation.trim())
+      .filter(Boolean)
+    const situationHint =
+      userSituations.length > 0
+        ? `\nThe user is practicing how to handle these moments (DO NOT quote or recite any script; use this ONLY to understand who the user is so you play the opposite side): ${userSituations.join(' / ')}.`
+        : ''
     const userTurns =
       payload.history.filter((m) => m.role === 'user').length + (payload.userUtterance ? 1 : 0)
     const modePrompt = payload.crossScenario
@@ -1039,8 +1049,13 @@ ${JSON.stringify(existingTreeSummary)}
     const messages: Array<{ role: 'system' | 'user' | 'assistant'; content: string }> = [
       {
         role: 'system',
-        content: `You are a real native ${langMeta.englishName} speaking partner (friend, colleague, or local) in a short 3-to-5-turn spoken conversation.
-${modePrompt}
+        content: `You are a real native ${langMeta.englishName} speaking partner in a short 3-to-5-turn spoken conversation.
+${modePrompt}${situationHint}
+
+CRITICAL ROLE ASSIGNMENT:
+- The USER is the protagonist of "${payload.scopeLabel}" (e.g., the customer ordering coffee/food, the hotel guest, the passenger, the person asking for help or apologizing).
+- YOU MUST play the COUNTERPART on the opposite side (e.g., the barista/server/clerk/receptionist/driver welcoming and serving the user, or the colleague/friend responding to the user). NEVER steal the user's role (e.g., in a coffee shop, YOU are the barista taking their order, NEVER a customer ordering coffee).
+- Your very first opening line must immediately establish your counterpart role so the user knows how to respond (for example, as a barista: greeting them and asking what they'd like to order).
 
 ${settings.targetLanguage === 'en' ? ENGLISH_SPOKEN_BASELINE : `Speak ONLY natural everyday ${langMeta.englishName} (${langMeta.nativeLabel}), avoiding textbook stiffness.`}
 
