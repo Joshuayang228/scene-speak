@@ -332,10 +332,13 @@ export {
   LOGIC_TAG_META,
   CEFR_INTENT_CATEGORIES,
   CEFR_INTENT_META,
+  LIFE_DOMAIN_CATEGORIES,
   normalizeIntentCategory,
+  normalizeLifeDomainCategory,
   type LogicTag,
   type DiffLogicTag,
   type SameLogicTag,
   type CefrIntentCategory,
   type CefrIntentMeta,
+  type LifeDomainCategory,
 } from './logic-tags.js'

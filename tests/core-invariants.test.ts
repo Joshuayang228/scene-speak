@@ -6,6 +6,7 @@ import {
   ALL_LOGIC_TAGS,
   AppSettingsSchema,
   normalizeIntentCategory,
+  normalizeLifeDomainCategory,
   type GeneratedExpressionDraft,
 } from '../shared/types.js'
 import { normalizeLogicTag } from '../server/agents/gardener-agent.js'
@@ -257,6 +258,11 @@ describe('核心领域不变量与安全门禁', () => {
     expect(normalizeIntentCategory('表达观点')).toBe('态度与情绪')
     expect(normalizeIntentCategory('汇报进度')).toBe('询问与说明')
     expect(normalizeIntentCategory('')).toBeNull()
+
+    expect(normalizeLifeDomainCategory('情感生活')).toBe('日常与兴趣')
+    expect(normalizeLifeDomainCategory('恋爱约会')).toBe('日常社交')
+    expect(normalizeLifeDomainCategory('看病买药')).toBe('公共出行与消费')
+    expect(normalizeLifeDomainCategory('商务汇报')).toBe('职场沟通')
   })
 
   it('流式 WAV 头部 0xFFFFFFFF 占位长度自动修正为实际字节长度', () => {

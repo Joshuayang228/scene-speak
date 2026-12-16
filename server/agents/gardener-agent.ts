@@ -6,10 +6,12 @@ import {
   DIFF_LOGIC_TAGS,
   ExpressionStructureSchema,
   GeneratedExpressionDraftSchema,
+  LIFE_DOMAIN_CATEGORIES,
   RefactorPlanSchema,
   SAME_LOGIC_TAG,
   TARGET_LANGUAGE_META,
   normalizeIntentCategory,
+  normalizeLifeDomainCategory,
   type CaptureSuggestion,
   type ExpressionStructure,
   type GeneratedExpressionDraft,
@@ -203,7 +205,7 @@ export async function generateScenarioExpressions(
   ])
   const isCustom = input.categoryName === '自定义场景'
   const categoryPrompt = isCustom
-    ? `\n同时请为这个自定义主题从 [日常社交、日常与兴趣、公共出行与消费、职场沟通] 中挑一个最贴合的大类填在 suggestedCategoryName 中（都不贴合时给一个 2~4 字简短生活大类名）。\n严格返回 JSON：{"suggestedCategoryName":"...","expressions":[...]}`
+    ? `\n同时必须且只能从 [${LIFE_DOMAIN_CATEGORIES.join('、')}] 这 4 个固定生活大类中选一个最贴合的填在 suggestedCategoryName 中，严禁自造其他大类名！\n严格返回 JSON：{"suggestedCategoryName":"...","expressions":[...]}`
     : `\n严格返回 JSON：{"expressions":[...]}`
   const result = await chatCompleteJson(
     {
@@ -228,7 +230,9 @@ export async function generateScenarioExpressions(
   )
   return {
     drafts: result.expressions,
-    suggestedCategoryName: result.suggestedCategoryName?.trim() || undefined,
+    suggestedCategoryName: isCustom
+      ? normalizeLifeDomainCategory(result.suggestedCategoryName)
+      : undefined,
   }
 }
 
@@ -261,7 +265,7 @@ export async function captureThought(
 ${JSON.stringify(existingTreeSummary)}
 
 请：
-1. 判断它最适合挂在哪个物理场景下（优先复用已有子场景并填 existingScenarioNodeId；若没有合适子场景则设 existingScenarioNodeId 为 null，给出 suggestedParentName 与 suggestedScenarioName）。
+1. 判断它最适合挂在哪个物理场景下（优先复用已有子场景并填 existingScenarioNodeId；若没有合适子场景则设 existingScenarioNodeId 为 null，给出 suggestedParentName 与 suggestedScenarioName，其中 suggestedParentName 必须严格取自 [${LIFE_DOMAIN_CATEGORIES.join('、')}] 这 4 个固定大类之一，严禁自造新大类）。
 2. 生成对应的 1 条完整表达 draft。
 严格返回 JSON：
 {"suggestedParentName":"...","suggestedScenarioName":"...","existingScenarioNodeId":null或"node-xxx","draft":{...}}`,
@@ -286,10 +290,10 @@ ${JSON.stringify(existingTreeSummary)}
         matchedNode?.name ||
         '随手记'
       const suggestedParentName =
-        (typeof obj.suggestedParentName === 'string' && obj.suggestedParentName.trim()) ||
         matchedParent?.name ||
-        matchedNode?.name ||
-        '日常社交'
+        normalizeLifeDomainCategory(
+          typeof obj.suggestedParentName === 'string' ? obj.suggestedParentName : '',
+        )
 
       return {
         ...obj,

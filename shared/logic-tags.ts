@@ -159,3 +159,33 @@ export function normalizeIntentCategory(raw: unknown): CefrIntentCategory | null
   if (/询问|说明|描述|事实|汇报|进度|信息|问答/.test(text)) return '询问与说明'
   return null
 }
+
+/**
+ * 固定 4 大物理生活域（依据 CEFR 成人 Personal / Public / Occupational 三大生活域细分）：
+ * 所有自定义新场景与随手记归类均严格收敛于此 4 根一级主干，杜绝侧栏一级目录发散。
+ */
+export const LIFE_DOMAIN_CATEGORIES = [
+  '日常社交',
+  '日常与兴趣',
+  '公共出行与消费',
+  '职场沟通',
+] as const
+
+export type LifeDomainCategory = (typeof LIFE_DOMAIN_CATEGORIES)[number]
+
+export function normalizeLifeDomainCategory(raw: unknown): LifeDomainCategory {
+  if (typeof raw === 'string') {
+    const s = raw.trim()
+    for (const cat of LIFE_DOMAIN_CATEGORIES) {
+      if (s === cat) return cat
+    }
+    if (/职场|工作|办公|会议|项目|同事|面试|汇报|客户|商务/.test(s)) return '职场沟通'
+    if (/出行|消费|购物|餐厅|咖啡|点餐|点单|酒店|打车|交通|问路|看病|医院|租房|银行|公共/.test(s)) {
+      return '公共出行与消费'
+    }
+    if (/社交|朋友|寒暄|约饭|约会|恋爱|爱情|感情|婉拒|道歉|家庭|聚会|人际/.test(s)) {
+      return '日常社交'
+    }
+  }
+  return '日常与兴趣'
+}
