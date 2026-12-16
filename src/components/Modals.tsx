@@ -16,6 +16,7 @@ import {
   type TargetLanguage,
 } from '../../shared/types'
 import { api, exportJsonBackup, playSpeechText } from '../services/api'
+import { APP_VERSION } from '../services/update-checker'
 import { DESIGN_THEME_ASSETS } from '../shared/design-asset-registry'
 import { APP_ICONS } from '../shared/icon-registry'
 import {
@@ -668,6 +669,8 @@ export function SettingsModal({ onClose }: { onClose: () => void }) {
   const tree = useAppStore((s) => s.tree)
   const applySnapshot = useAppStore((s) => s.applySnapshot)
   const settings = useAppStore((s) => s.settings)
+  const updateInfo = useAppStore((s) => s.updateInfo)
+  const checkUpdate = useAppStore((s) => s.checkUpdate)
   const hydrate = useAppStore((s) => s.hydrate)
   const setActivePage = useAppStore((s) => s.setActivePage)
   const reloadSettings = useAppStore((s) => s.reloadSettings)
@@ -677,6 +680,7 @@ export function SettingsModal({ onClose }: { onClose: () => void }) {
 
   const [form, setForm] = useState<AppSettings | null>(settings)
   const [saving, setSaving] = useState(false)
+  const [checkingUpdate, setCheckingUpdate] = useState(false)
   const [testing, setTesting] = useState(false)
   const [fetchingModels, setFetchingModels] = useState(false)
   const [fetchedModels, setFetchedModels] = useState<string[]>([])
@@ -764,6 +768,20 @@ export function SettingsModal({ onClose }: { onClose: () => void }) {
     }
   }
 
+  async function handleManualCheckUpdate() {
+    setCheckingUpdate(true)
+    try {
+      const info = await checkUpdate()
+      if (info) {
+        pushToast(`发现新版本 v${info.version}`, 'info')
+      } else {
+        pushToast(`当前已是最新版本 v${APP_VERSION}`, 'success')
+      }
+    } finally {
+      setCheckingUpdate(false)
+    }
+  }
+
   async function handleSave() {
     if (!form) return
     setSaving(true)
@@ -836,6 +854,31 @@ export function SettingsModal({ onClose }: { onClose: () => void }) {
       </div>
 
       <div className="scrollbar-stable flex-1 space-y-5 overflow-y-auto px-5 py-4">
+        {updateInfo && (
+          <InlineNotice tone="info">
+            <div className="flex items-center justify-between gap-3">
+              <div className="min-w-0">
+                <div className="font-medium">发现新版本 v{updateInfo.version}</div>
+                {updateInfo.notes && (
+                  <div className="mt-0.5 text-[11.5px] opacity-85">{updateInfo.notes}</div>
+                )}
+              </div>
+              <a
+                href={updateInfo.downloadUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="shrink-0 rounded-[var(--radius-control)] px-2.5 py-1 text-[12px] font-medium transition-opacity hover:opacity-85"
+                style={{
+                  backgroundColor: 'var(--accent)',
+                  color: '#fff',
+                }}
+              >
+                下载更新
+              </a>
+            </div>
+          </InlineNotice>
+        )}
+
         {/* 外观与偏好 */}
         <SettingGroup title="外观与偏好">
           <SettingCard>
@@ -1269,23 +1312,37 @@ export function SettingsModal({ onClose }: { onClose: () => void }) {
       </div>
 
       <div
-        className="flex items-center justify-end gap-2 border-t px-5 py-3.5"
+        className="flex items-center justify-between gap-2 border-t px-5 py-3.5"
         style={{ borderColor: 'var(--border-subtle)' }}
       >
-        <ActionButton variant="plain" size="md" onClick={onClose}>
-          取消
-        </ActionButton>
-        <ActionButton
-          variant="solid"
-          tone="accent"
-          size="md"
-          disabled={saving}
-          onClick={handleSave}
-          className="gap-1.5"
-        >
-          {saving && <Loader2 size={13} className="animate-spin" />}
-          <span>保存</span>
-        </ActionButton>
+        <div className="flex items-center gap-2 text-[11.5px]" style={{ color: 'var(--text-muted)' }}>
+          <span className="tabular-nums">v{APP_VERSION}</span>
+          <button
+            type="button"
+            disabled={checkingUpdate}
+            onClick={handleManualCheckUpdate}
+            className="cursor-pointer transition-opacity hover:opacity-80 disabled:opacity-50"
+            style={{ color: 'var(--accent-fg)' }}
+          >
+            {checkingUpdate ? '检查中...' : '检查更新'}
+          </button>
+        </div>
+        <div className="flex items-center gap-2">
+          <ActionButton variant="plain" size="md" onClick={onClose}>
+            取消
+          </ActionButton>
+          <ActionButton
+            variant="solid"
+            tone="accent"
+            size="md"
+            disabled={saving}
+            onClick={handleSave}
+            className="gap-1.5"
+          >
+            {saving && <Loader2 size={13} className="animate-spin" />}
+            <span>保存</span>
+          </ActionButton>
+        </div>
       </div>
     </ModalShell>
   )

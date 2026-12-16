@@ -10,6 +10,7 @@ import type {
   TreeStoreData,
 } from '../../shared/types'
 import { api, type TreeSnapshotResponse } from '../services/api'
+import { checkForAppUpdate, type AppUpdateInfo } from '../services/update-checker'
 import { normalizeThemeId, type ThemeId } from '../shared/design-asset-registry'
 
 export type ViewMode = 'scenario' | 'intent'
@@ -43,10 +44,12 @@ interface AppState {
   theme: ThemeId
   settings: AppSettings | null
   hasKeys: { llm: boolean; auxLlm: boolean; tts: boolean; stt: boolean }
+  updateInfo: AppUpdateInfo | null
 
   toasts: ToastItem[]
 
   hydrate: () => Promise<void>
+  checkUpdate: () => Promise<AppUpdateInfo | null>
   applySnapshot: (snap: TreeSnapshotResponse) => void
   refreshRecommendation: (skipCurrent?: boolean) => Promise<void>
   setActivePage: (page: ActivePage) => void
@@ -99,6 +102,7 @@ export const useAppStore = create<AppState>((set, get) => ({
   theme: 'porcelain-blue',
   settings: null,
   hasKeys: { llm: false, auxLlm: false, tts: false, stt: false },
+  updateInfo: null,
 
   toasts: [],
 
@@ -122,11 +126,18 @@ export const useAppStore = create<AppState>((set, get) => ({
         theme: resolvedTheme,
         loadingTree: false,
       })
+      void get().checkUpdate()
       await get().refreshRecommendation(false)
     } catch (err) {
       set({ loadingTree: false })
       get().pushToast(err instanceof Error ? err.message : '加载本地数据失败', 'error')
     }
+  },
+
+  checkUpdate: async () => {
+    const info = await checkForAppUpdate()
+    set({ updateInfo: info })
+    return info
   },
 
   applySnapshot: (snap) => {

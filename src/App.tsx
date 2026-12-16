@@ -70,6 +70,7 @@ export default function App() {
     playbackSpeed,
     settings,
     hasKeys,
+    updateInfo,
     toasts,
     hydrate,
     applySnapshot,
@@ -719,12 +720,18 @@ export default function App() {
               <SettingsIcon size={17} />
               <span>设置</span>
             </span>
-            {!hasKeys.llm && (
+            {!hasKeys.llm ? (
               <span
                 className="h-2 w-2 rounded-full"
                 style={{ backgroundColor: 'var(--warning)' }}
               />
-            )}
+            ) : updateInfo ? (
+              <span
+                className="h-2 w-2 rounded-full"
+                style={{ backgroundColor: 'var(--accent)' }}
+                title={`发现新版本 v${updateInfo.version}`}
+              />
+            ) : null}
           </button>
         </div>
       </div>
