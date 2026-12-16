@@ -118,6 +118,13 @@ data/tree.json（唯一物理场景树）
   → 用户按住说话 → MediaRecorder 录音 → POST /api/stt（标准 STT API 转英文文本）
   → POST /api/coach/reply（陪练 Agent 生成下一轮情景回应）
   → GET /api/tts 自动语音播报
+  → 结束对练 → POST /api/coach/summarize（传入本场景已学表达对照复盘）
+
+## v2 演进补充（多语言独立分库、并发安全与 Android 单机版）
+
+- **按语种独立分库**：桌面端 `en` 沿用 `data/tree.json`，其余语种（`ja / ko / es / fr / de`）落盘至 `data/tree.<lang>.json`（经 `TargetLanguageSchema` 白名单校验）；Android 端 IndexedDB 对应键 `tree` 与 `tree:<lang>`。
+- **并发写安全**：桌面端经 `withTreeLock(dataDir)`、Android 端经 `withIdbTreeLock()` 对读—改—写过程串行化并在锁内锁定单次操作语种，避免并发丢更新与切语种竞态。
+- **Android 单机原生桥接**：`src/mobile/native-runtime.ts` 在 `Capacitor.isNativePlatform()` 下替代 Express REST API；`AudioKeepAliveService.java` 与 `SceneSpeakNativePlugin.java` 提供熄屏连播 `mediaPlayback` 前台保活与 `FileProvider` 系统分享导出 JSON。
   → 3～5 轮结束 → 陪练输出卡壳表达摘要 → 用户一键转交园丁 Agent 提炼并收录入树
 ```
 

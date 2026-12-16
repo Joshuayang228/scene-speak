@@ -162,7 +162,11 @@ export function VoiceCoachModal({
     stopActiveAudio()
     setBusyLabel('正在整理卡壳表达...')
     try {
-      const res = await api.coachSummarize({ scopeLabel, history: messages })
+      const res = await api.coachSummarize({
+        scopeLabel,
+        history: messages,
+        expressionIds: expressions.map((e) => e.id),
+      })
       setSummary(res)
     } catch (err) {
       pushToast(err instanceof Error ? err.message : '总结失败', 'error')

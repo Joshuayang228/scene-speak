@@ -338,4 +338,37 @@ describe('核心领域不变量与安全门禁', () => {
     expect(enAfter.nodes.some((n) => n.name === '英语寒暄')).toBe(true)
     expect(enAfter.nodes.some((n) => n.name === '日语点餐')).toBe(false)
   })
+
+  it('并发写串行互斥锁不丢失更新，且切换首选后自动清空失效的旧逻辑拆块', async () => {
+    const { scenarioNode } = await ensureScenarioPath(
+      { parentName: '职场沟通', scenarioName: '并发测试' },
+      tmpDir,
+    )
+    const drafts: GeneratedExpressionDraft[] = [1, 2, 3, 4].map((i) => ({
+      situation: `情境${i}`,
+      primaryText: `Primary sentence ${i}.`,
+      variants: [{ text: `Variant sentence ${i}.`, toneHint: '更随口' }],
+      intent: null,
+      structure: {
+        englishNote: '',
+        logicItems: [{ polarity: 'diff', tag: '退一步表客气', abstractLogic: '退一步表客气' }],
+        logicTip: '旧主句的拆解说明',
+        forwardChunks: [{ chunk: `Primary sentence ${i}.`, role: '主句' }],
+      },
+    }))
+    const { added } = await addExpressionsBatch(scenarioNode.id, drafts, tmpDir)
+
+    await Promise.all(added.map((e) => updateExpressionMastery(e.id, 'mastered', tmpDir)))
+    const afterConcurrent = await readTreeData(tmpDir, 'en')
+    expect(afterConcurrent.expressions.every((e) => e.mastery === 'mastered')).toBe(true)
+
+    const target = afterConcurrent.expressions[0]
+    const afterPromote = await promoteVariantToPrimary(target.id, target.variants[0].id, tmpDir)
+    const promoted = afterPromote.expressions.find((e) => e.id === target.id)!
+    expect(promoted.primaryText).toBe('Variant sentence 1.')
+    expect(promoted.mastery).toBe('mastered')
+    expect(promoted.structure.forwardChunks).toHaveLength(0)
+    expect(promoted.structure.logicItems).toHaveLength(0)
+    expect(promoted.structure.logicTip).toBeUndefined()
+  })
 })

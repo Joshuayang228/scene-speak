@@ -57,6 +57,38 @@ export function resolveTreeFileName(lang: TargetLanguage): string {
   return safeLang === 'en' ? 'tree.json' : `tree.${safeLang}.json`
 }
 
+/**
+ * 按目录维度的轻量串行互斥锁：
+ * 背景：原子 rename 能防止文件写损，但并发读—改—写仍可能丢更新或撞上切语种竞态。
+ * 设计意图：用 Promise 链把同一数据目录的树变更串行化，并在临界区内锁定单次操作的语种。
+ */
+const treeLockQueues = new Map<string, Promise<void>>()
+
+export async function withTreeLock<T>(
+  dataDir: string,
+  fn: (lang: TargetLanguage) => Promise<T>,
+): Promise<T> {
+  const key = path.resolve(dataDir)
+  const prev = treeLockQueues.get(key) ?? Promise.resolve()
+  let release!: () => void
+  const gate = new Promise<void>((resolve) => {
+    release = resolve
+  })
+  const tail = prev.then(() => gate)
+  treeLockQueues.set(key, tail)
+
+  await prev
+  try {
+    const lang = (await readRawSettings(dataDir)).targetLanguage
+    return await fn(lang)
+  } finally {
+    release()
+    if (treeLockQueues.get(key) === tail) {
+      treeLockQueues.delete(key)
+    }
+  }
+}
+
 export async function readTreeData(
   dataDir: string = DEFAULT_DATA_DIR,
   lang?: TargetLanguage,

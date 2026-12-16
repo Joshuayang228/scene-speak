@@ -152,7 +152,11 @@ const webApi = {
       body: JSON.stringify(body),
     }),
 
-  coachSummarize: (body: { scopeLabel: string; history: CoachMessage[] }) =>
+  coachSummarize: (body: {
+    scopeLabel: string
+    history: CoachMessage[]
+    expressionIds?: string[]
+  }) =>
     requestJson<{ overallFeedback: string; gaps: CoachSummaryGap[] }>('/api/coach/summarize', {
       method: 'POST',
       body: JSON.stringify(body),

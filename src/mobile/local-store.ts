@@ -86,6 +86,31 @@ function resolveTreeStorageKey(lang: TargetLanguage): string {
   return lang === 'en' ? 'tree' : `tree:${lang}`
 }
 
+let idbTreeLockQueue: Promise<void> = Promise.resolve()
+
+/**
+ * Android 端 IndexedDB 轻量串行锁：
+ * 防止连续快速点击（如连点多张卡的掌握状态）或切语种瞬间的读—改—写丢更新。
+ */
+export async function withIdbTreeLock<T>(
+  fn: (lang: TargetLanguage) => Promise<T>,
+): Promise<T> {
+  const prev = idbTreeLockQueue
+  let release!: () => void
+  const gate = new Promise<void>((resolve) => {
+    release = resolve
+  })
+  idbTreeLockQueue = prev.then(() => gate)
+
+  await prev
+  try {
+    const lang = (await idbReadSettings()).targetLanguage
+    return await fn(lang)
+  } finally {
+    release()
+  }
+}
+
 export async function idbReadTree(lang?: TargetLanguage): Promise<TreeStoreData> {
   const activeLang = lang ?? (await idbReadSettings()).targetLanguage
   const raw = await kvGet<unknown>(resolveTreeStorageKey(activeLang))

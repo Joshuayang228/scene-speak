@@ -93,13 +93,25 @@ const CoachSummaryResultSchema = z.object({
 })
 
 export async function summarizeCoachSession(
-  input: { scopeLabel: string; history: CoachMessage[] },
+  input: { scopeLabel: string; history: CoachMessage[]; expressions?: ExpressionItem[] },
   dataDir: string = DEFAULT_DATA_DIR,
 ): Promise<{ overallFeedback: string; gaps: CoachSummaryGap[] }> {
-  const config = await loadPrimaryLLMConfig(dataDir)
+  const [config, settings] = await Promise.all([
+    loadPrimaryLLMConfig(dataDir),
+    readRawSettings(dataDir),
+  ])
+  const langMeta = TARGET_LANGUAGE_META[settings.targetLanguage]
   const transcript = input.history
     .map((m) => `${m.role === 'coach' ? 'Partner' : 'Learner'}: ${m.text}`)
     .join('\n')
+  const learnedList = (input.expressions ?? [])
+    .slice(0, 10)
+    .map((e) => `- (${e.situation}) ${e.primaryText}`)
+    .join('\n')
+  const spokenRule =
+    settings.targetLanguage === 'en'
+      ? ENGLISH_SPOKEN_BASELINE
+      : `【目标语种口语底线（${langMeta.label} · ${langMeta.nativeLabel}）】\n- 仅给出最自然地道的${langMeta.spokenHint}，避免生硬书面翻译。`
 
   return chatCompleteJson(
     {
@@ -108,12 +120,12 @@ export async function summarizeCoachSession(
       messages: [
         {
           role: 'system',
-          content: `你是务实的英语口语复盘教练。阅读这段刚结束的纯语音情景对练记录，给出：
+          content: `你是务实的${langMeta.label}口语复盘教练。阅读这段刚结束的纯语音情景对练记录，给出：
 1. overallFeedback：1 句具体直白的简体中文点评（指出哪里自然或哪里略显生硬，说完就停）；
-2. gaps：最多 3 条用户说得卡壳、偏书面/中式或可以更地道的地方（如果表现很自然，可返回空数组或 1 条进阶替换）。
-每条 gap 包含 {"whatYouSaid":"用户原话","naturalWay":"更地道的真人口语整句","reason":"一句大白话说明差别"}。
+2. gaps：最多 3 条用户说得卡壳、偏书面或可以更地道的${langMeta.label}表达（如果表现很自然，可返回空数组或 1 条进阶替换；若学习者卡壳的地方恰好在“已学表达参考”里有现成句子，可优先提醒直接复用）。
+每条 gap 包含 {"whatYouSaid":"用户原话","naturalWay":"更地道的${langMeta.label}真人口语整句","reason":"一句大白话说明差别"}。
 
-${ENGLISH_SPOKEN_BASELINE}
+${spokenRule}
 
 ${CHINESE_PLAIN_BASELINE}
 
@@ -121,7 +133,7 @@ ${CHINESE_PLAIN_BASELINE}
         },
         {
           role: 'user',
-          content: `场景范围：${input.scopeLabel}\n对话记录：\n${transcript}`,
+          content: `场景范围：${input.scopeLabel}${learnedList ? `\n已学表达参考：\n${learnedList}` : ''}\n对话记录：\n${transcript}`,
         },
       ],
     },

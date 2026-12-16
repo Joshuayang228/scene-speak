@@ -43,6 +43,7 @@ import {
   idbWriteAudio,
   idbWriteSettings,
   idbWriteTree,
+  withIdbTreeLock,
 } from './local-store'
 
 /**
@@ -657,14 +658,15 @@ ${CHINESE_PLAIN_BASELINE}
     return buildSnapshot(saved)
   },
 
-  updateMastery: async (expressionId: string, mastery: MasteryStatus) => {
-    const data = await idbReadTree()
-    const item = data.expressions.find((e) => e.id === expressionId)
-    if (!item) throw new Error('表达不存在')
-    item.mastery = mastery
-    item.updatedAt = new Date().toISOString()
-    return buildSnapshot(await idbWriteTree(data))
-  },
+  updateMastery: async (expressionId: string, mastery: MasteryStatus) =>
+    withIdbTreeLock(async (lang) => {
+      const data = await idbReadTree(lang)
+      const item = data.expressions.find((e) => e.id === expressionId)
+      if (!item) throw new Error('表达不存在')
+      item.mastery = mastery
+      item.updatedAt = new Date().toISOString()
+      return buildSnapshot(await idbWriteTree(data, lang))
+    }),
 
   explainExpression: async (expressionId: string) => {
     const data = await idbReadTree()
@@ -704,71 +706,82 @@ ${CHINESE_PLAIN_BASELINE}
     return buildSnapshot(await idbWriteTree(data))
   },
 
-  promoteVariant: async (expressionId: string, variantId: string) => {
-    const data = await idbReadTree()
-    const item = data.expressions.find((e) => e.id === expressionId)
-    if (!item) throw new Error('表达不存在')
-    const idx = item.variants.findIndex((v) => v.id === variantId)
-    if (idx === -1) throw new Error('备选说法不存在')
-    const [picked] = item.variants.splice(idx, 1)
-    const oldPrimary = item.primaryText
-    item.primaryText = picked.text
-    item.variants.unshift({ id: makeId('var'), text: oldPrimary, toneHint: '' })
-    item.updatedAt = new Date().toISOString()
-    return buildSnapshot(await idbWriteTree(data))
-  },
+  promoteVariant: async (expressionId: string, variantId: string) =>
+    withIdbTreeLock(async (lang) => {
+      const data = await idbReadTree(lang)
+      const item = data.expressions.find((e) => e.id === expressionId)
+      if (!item) throw new Error('表达不存在')
+      const idx = item.variants.findIndex((v) => v.id === variantId)
+      if (idx === -1) throw new Error('备选说法不存在')
+      const [picked] = item.variants.splice(idx, 1)
+      const oldPrimary = item.primaryText
+      item.primaryText = picked.text
+      item.variants.unshift({ id: makeId('var'), text: oldPrimary, toneHint: '' })
+      // 换句后原顺向拆块与逻辑点破已不匹配新主句，自动重置为空以便按需重拆
+      item.structure = { englishNote: '', logicItems: [], forwardChunks: [] }
+      item.updatedAt = new Date().toISOString()
+      return buildSnapshot(await idbWriteTree(data, lang))
+    }),
 
-  updateExpression: async (expressionId: string, input: UpdateExpressionInput) => {
-    const data = await idbReadTree()
-    const item = data.expressions.find((e) => e.id === expressionId)
-    if (!item) throw new Error('表达不存在')
-    item.situation = input.situation.trim()
-    item.primaryText = input.primaryText.trim()
-    if (input.variants !== undefined) {
-      item.variants = input.variants
-        .map((v) => ({
-          id: v.id || makeId('var'),
-          text: v.text.trim(),
-          toneHint: v.toneHint.trim(),
-        }))
-        .filter((v) => v.text.length > 0)
-    }
-    item.updatedAt = new Date().toISOString()
-    return buildSnapshot(await idbWriteTree(data))
-  },
+  updateExpression: async (expressionId: string, input: UpdateExpressionInput) =>
+    withIdbTreeLock(async (lang) => {
+      const data = await idbReadTree(lang)
+      const item = data.expressions.find((e) => e.id === expressionId)
+      if (!item) throw new Error('表达不存在')
+      const nextPrimary = input.primaryText.trim()
+      if (nextPrimary !== item.primaryText) {
+        item.structure = { englishNote: '', logicItems: [], forwardChunks: [] }
+      }
+      item.situation = input.situation.trim()
+      item.primaryText = nextPrimary
+      if (input.variants !== undefined) {
+        item.variants = input.variants
+          .map((v) => ({
+            id: v.id || makeId('var'),
+            text: v.text.trim(),
+            toneHint: v.toneHint.trim(),
+          }))
+          .filter((v) => v.text.length > 0)
+      }
+      item.updatedAt = new Date().toISOString()
+      return buildSnapshot(await idbWriteTree(data, lang))
+    }),
 
-  deleteExpression: async (expressionId: string) => {
-    const data = await idbReadTree()
-    data.expressions = data.expressions.filter((e) => e.id !== expressionId)
-    return buildSnapshot(await idbWriteTree(data))
-  },
+  deleteExpression: async (expressionId: string) =>
+    withIdbTreeLock(async (lang) => {
+      const data = await idbReadTree(lang)
+      data.expressions = data.expressions.filter((e) => e.id !== expressionId)
+      return buildSnapshot(await idbWriteTree(data, lang))
+    }),
 
-  renameNode: async (nodeId: string, name: string) => {
-    const data = await idbReadTree()
-    const node = data.nodes.find((n) => n.id === nodeId)
-    if (!node) throw new Error('场景不存在')
-    node.name = name.trim()
-    return buildSnapshot(await idbWriteTree(data))
-  },
+  renameNode: async (nodeId: string, name: string) =>
+    withIdbTreeLock(async (lang) => {
+      const data = await idbReadTree(lang)
+      const node = data.nodes.find((n) => n.id === nodeId)
+      if (!node) throw new Error('场景不存在')
+      node.name = name.trim()
+      return buildSnapshot(await idbWriteTree(data, lang))
+    }),
 
-  deleteNode: async (nodeId: string) => {
-    const data = await idbReadTree()
-    if (!data.nodes.some((n) => n.id === nodeId)) throw new Error('场景不存在')
-    const toDelete = new Set<string>([nodeId])
-    const queue = [nodeId]
-    while (queue.length > 0) {
-      const current = queue.shift()!
-      for (const n of data.nodes) {
-        if (n.parentId === current && !toDelete.has(n.id)) {
-          toDelete.add(n.id)
-          queue.push(n.id)
+  deleteNode: async (nodeId: string) =>
+    withIdbTreeLock(async (lang) => {
+      const data = await idbReadTree(lang)
+      if (!data.nodes.some((n) => n.id === nodeId)) throw new Error('场景不存在')
+      const toDelete = new Set<string>([nodeId])
+      const queue = [nodeId]
+      while (queue.length > 0) {
+        const current = queue.shift()!
+        for (const n of data.nodes) {
+          if (n.parentId === current && !toDelete.has(n.id)) {
+            toDelete.add(n.id)
+            queue.push(n.id)
+          }
         }
       }
-    }
-    data.nodes = data.nodes.filter((n) => !toDelete.has(n.id))
-    data.expressions = data.expressions.filter((e) => !toDelete.has(e.scenarioNodeId))
-    return buildSnapshot(await idbWriteTree(data))
-  },
+      data.nodes = data.nodes.filter((n) => !toDelete.has(n.id))
+      data.expressions = data.expressions.filter((e) => !toDelete.has(e.scenarioNodeId))
+      return buildSnapshot(await idbWriteTree(data, lang))
+    }),
 
   extractCorpus: async (corpusText: string): Promise<{ result: ExtractCorpusResult }> => {
     const [settings, tree] = await Promise.all([idbReadSettings(), idbReadTree()])
@@ -1057,12 +1070,26 @@ Strict conversation rules:
   coachSummarize: async (payload: {
     scopeLabel: string
     history: CoachMessage[]
+    expressionIds?: string[]
   }): Promise<{ overallFeedback: string; gaps: CoachSummaryGap[] }> => {
-    const settings = await idbReadSettings()
+    const [settings, tree] = await Promise.all([idbReadSettings(), idbReadTree()])
     const config = resolveClientLlm(settings)
+    const langMeta = TARGET_LANGUAGE_META[settings.targetLanguage]
     const transcript = payload.history
       .map((m) => `${m.role === 'coach' ? 'Partner' : 'Learner'}: ${m.text}`)
       .join('\n')
+    const learnedList =
+      payload.expressionIds && payload.expressionIds.length > 0
+        ? tree.expressions
+            .filter((e) => payload.expressionIds!.includes(e.id))
+            .slice(0, 10)
+            .map((e) => `- (${e.situation}) ${e.primaryText}`)
+            .join('\n')
+        : ''
+    const spokenRule =
+      settings.targetLanguage === 'en'
+        ? ENGLISH_SPOKEN_BASELINE
+        : `【目标语种口语底线（${langMeta.label} · ${langMeta.nativeLabel}）】\n- 仅给出最自然地道的${langMeta.spokenHint}，避免生硬书面翻译。`
     return clientChatJson(
       {
         config,
@@ -1070,14 +1097,17 @@ Strict conversation rules:
         messages: [
           {
             role: 'system',
-            content: `你是务实的英语口语复盘教练。阅读这段纯语音对练记录，给出：
+            content: `你是务实的${langMeta.label}口语复盘教练。阅读这段纯语音对练记录，给出：
 1. overallFeedback：1 句具体直白的简体中文点评（说完就停）；
-2. gaps：最多 3 条可以更地道的地方，每条 {"whatYouSaid":"原话","naturalWay":"更地道整句","reason":"一句大白话说明差别"}。
-${ENGLISH_SPOKEN_BASELINE}
+2. gaps：最多 3 条可以更地道的${langMeta.label}表达（若学习者卡壳处恰好在“已学表达参考”里有现成句子，可优先提醒复用），每条 {"whatYouSaid":"原话","naturalWay":"更地道的${langMeta.label}整句","reason":"一句大白话说明差别"}。
+${spokenRule}
 ${CHINESE_PLAIN_BASELINE}
 严格返回 JSON：{"overallFeedback":"...","gaps":[...]}`,
           },
-          { role: 'user', content: `场景范围：${payload.scopeLabel}\n对话记录：\n${transcript}` },
+          {
+            role: 'user',
+            content: `场景范围：${payload.scopeLabel}${learnedList ? `\n已学表达参考：\n${learnedList}` : ''}\n对话记录：\n${transcript}`,
+          },
         ],
       },
       CoachSummaryResultSchema,

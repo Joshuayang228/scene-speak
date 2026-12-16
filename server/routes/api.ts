@@ -366,9 +366,14 @@ export function createApiRouter(dataDir: string = DEFAULT_DATA_DIR): express.Rou
         .object({
           scopeLabel: z.string().min(1),
           history: z.array(CoachMessageSchema).min(1),
+          expressionIds: z.array(z.string()).optional(),
         })
         .parse(req.body)
-      const summary = await summarizeCoachSession(body, dataDir)
+      const expressions =
+        body.expressionIds && body.expressionIds.length > 0
+          ? (await getTree(dataDir)).expressions.filter((e) => body.expressionIds!.includes(e.id))
+          : undefined
+      const summary = await summarizeCoachSession({ ...body, expressions }, dataDir)
       res.json(summary)
     } catch (err) {
       sendFriendlyError(res, err, 500)
