@@ -4,7 +4,6 @@ import type {
   CaptureSuggestion,
   CoachMessage,
   CoachSummaryGap,
-  ExtractCorpusResult,
   GeneratedExpressionDraft,
   IntentProjectionGroup,
   LogicProjectionGroup,
@@ -111,21 +110,18 @@ const webApi = {
     scenarioName: string
     description: string
   }) =>
-    requestJson<{ drafts: GeneratedExpressionDraft[] }>('/api/gardener/generate-scenario', {
-      method: 'POST',
-      body: JSON.stringify(body),
-    }),
+    requestJson<{ drafts: GeneratedExpressionDraft[]; suggestedCategoryName?: string }>(
+      '/api/gardener/generate-scenario',
+      {
+        method: 'POST',
+        body: JSON.stringify(body),
+      },
+    ),
 
   captureThought: (userInput: string) =>
     requestJson<{ suggestion: CaptureSuggestion }>('/api/gardener/capture', {
       method: 'POST',
       body: JSON.stringify({ userInput }),
-    }),
-
-  extractCorpus: (corpusText: string) =>
-    requestJson<{ result: ExtractCorpusResult }>('/api/gardener/extract-corpus', {
-      method: 'POST',
-      body: JSON.stringify({ corpusText }),
     }),
 
   askExpression: (body: {

@@ -183,14 +183,6 @@ export const UpdateExpressionInputSchema = z.object({
 })
 export type UpdateExpressionInput = z.infer<typeof UpdateExpressionInputSchema>
 
-export const ExtractCorpusResultSchema = z.object({
-  suggestedParentName: z.string().min(1),
-  suggestedScenarioName: z.string().min(1),
-  existingScenarioNodeId: z.string().nullable().default(null),
-  drafts: z.array(GeneratedExpressionDraftSchema).min(1).max(6),
-})
-export type ExtractCorpusResult = z.infer<typeof ExtractCorpusResultSchema>
-
 // 树重构建议预览（预览 → 用户确认后才由确定性代码落盘）
 export const RefactorOperationSchema = z.discriminatedUnion('type', [
   z.object({

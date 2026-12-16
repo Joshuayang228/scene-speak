@@ -5,7 +5,6 @@ import {
   CaptureSuggestionSchema,
   DIFF_LOGIC_TAGS,
   ExpressionStructureSchema,
-  ExtractCorpusResultSchema,
   GeneratedExpressionDraftSchema,
   RefactorPlanSchema,
   SAME_LOGIC_TAG,
@@ -13,7 +12,6 @@ import {
   normalizeIntentCategory,
   type CaptureSuggestion,
   type ExpressionStructure,
-  type ExtractCorpusResult,
   type GeneratedExpressionDraft,
   type LogicTag,
   type RefactorPlan,
@@ -70,6 +68,7 @@ ${logicItemsRule}
 }
 
 const ScenarioDraftBatchSchema = z.object({
+  suggestedCategoryName: z.string().optional(),
   expressions: z.array(GeneratedExpressionDraftSchema).min(1).max(6),
 })
 
@@ -197,11 +196,15 @@ function normalizeDraft(draft: unknown): unknown {
 export async function generateScenarioExpressions(
   input: { categoryName: string; scenarioName: string; description: string },
   dataDir: string = DEFAULT_DATA_DIR,
-): Promise<GeneratedExpressionDraft[]> {
+): Promise<{ drafts: GeneratedExpressionDraft[]; suggestedCategoryName?: string }> {
   const [config, settings] = await Promise.all([
     loadPrimaryLLMConfig(dataDir),
     readRawSettings(dataDir),
   ])
+  const isCustom = input.categoryName === '自定义场景'
+  const categoryPrompt = isCustom
+    ? `\n同时请为这个自定义主题从 [日常社交、日常与兴趣、公共出行与消费、职场沟通] 中挑一个最贴合的大类填在 suggestedCategoryName 中（都不贴合时给一个 2~4 字简短生活大类名）。\n严格返回 JSON：{"suggestedCategoryName":"...","expressions":[...]}`
+    : `\n严格返回 JSON：{"expressions":[...]}`
   const result = await chatCompleteJson(
     {
       config,
@@ -211,8 +214,7 @@ export async function generateScenarioExpressions(
         {
           role: 'user',
           content: `请为完整真实生活场景「${input.categoryName} → ${input.scenarioName}」（场景流：${input.description}）生成 4 条按真实对话推进顺序串联的地道口语表达（例如：1. 开场起手 → 2. 承接回应 → 3. 展开互动 → 4. 自然收尾）。
-禁止生成 4 句意思雷同的同义替换，每一条必须推进对话进入下一步！
-严格返回 JSON：{"expressions":[...]}`,
+禁止生成 4 句意思雷同的同义替换，每一条必须推进对话进入下一步！${categoryPrompt}`,
         },
       ],
     },
@@ -224,7 +226,10 @@ export async function generateScenarioExpressions(
       return { ...obj, expressions: obj.expressions.map(normalizeDraft) }
     },
   )
-  return result.expressions
+  return {
+    drafts: result.expressions,
+    suggestedCategoryName: result.suggestedCategoryName?.trim() || undefined,
+  }
 }
 
 export async function captureThought(
@@ -401,98 +406,6 @@ ${logicItemHint}
 
   const normalized = normalizeDraft({ structure: raw }) as { structure: ExpressionStructure }
   return ExpressionStructureSchema.parse(normalized.structure)
-}
-
-/**
- * 从外部语料（美剧台词 / 播客字幕 / 文章段落）批量提炼 3~6 条高价值地道口语表达
- */
-export async function extractCorpusExpressions(
-  corpusText: string,
-  tree: TreeStoreData,
-  dataDir = DEFAULT_DATA_DIR,
-): Promise<ExtractCorpusResult> {
-  const [config, settings] = await Promise.all([
-    loadPrimaryLLMConfig(dataDir),
-    readRawSettings(dataDir),
-  ])
-  const existingNodesSummary = tree.nodes.map((n) => ({
-    id: n.id,
-    name: n.name,
-    parentId: n.parentId,
-  }))
-
-  const raw = await chatCompleteJson(
-    {
-      config,
-      temperature: 0.4,
-      messages: [
-        {
-          role: 'system',
-          content: `${buildGardenerStyleRules(settings.targetLanguage)}
-任务：阅读用户粘贴的外部语料（可能是剧集台词、播客转录或文章段落），从中提炼 3~6 条最值得背下来直接开口用的地道口语整句，并判断它们最适合归入哪个物理场景。
-- 优先提炼高频、自然、可直接复用的整句（避免过于生僻的专有名词或书面长难句）。
-- 若现有场景树里已有合适子场景，将 existingScenarioNodeId 填为其 id，并同时填好 suggestedParentName 和 suggestedScenarioName；否则 existingScenarioNodeId 填 null 并给出合适的大场景名和子场景名。
-严格返回 JSON：
-{
-  "suggestedParentName": "大场景名",
-  "suggestedScenarioName": "子场景名",
-  "existingScenarioNodeId": null,
-  "drafts": [
-    {
-      "situation": "...",
-      "primaryText": "...",
-      "variants": [{"text":"...","toneHint":"..."}],
-      "intent": null,
-      "structure": {
-        "englishNote": "",
-        "logicItems": [],
-        "logicTip": "...",
-        "forwardChunks": [{"chunk":"...","role":"..."}]
-      }
-    }
-  ]
-}`,
-        },
-        {
-          role: 'user',
-          content: JSON.stringify({
-            corpusText: corpusText.slice(0, 4000),
-            existingNodes: existingNodesSummary,
-          }),
-        },
-      ],
-    },
-    z.unknown(),
-  )
-
-  const obj = (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown>
-  const existingId =
-    typeof obj.existingScenarioNodeId === 'string' && obj.existingScenarioNodeId.trim()
-      ? obj.existingScenarioNodeId.trim()
-      : null
-  const matchedNode = existingId ? tree.nodes.find((n) => n.id === existingId) : undefined
-  const matchedParent = matchedNode?.parentId
-    ? tree.nodes.find((n) => n.id === matchedNode.parentId)
-    : undefined
-  const rawDrafts = Array.isArray(obj.drafts)
-    ? obj.drafts
-    : Array.isArray(obj.expressions)
-      ? obj.expressions
-      : []
-
-  return ExtractCorpusResultSchema.parse({
-    existingScenarioNodeId: matchedNode ? matchedNode.id : null,
-    suggestedParentName:
-      (typeof obj.suggestedParentName === 'string' && obj.suggestedParentName.trim()) ||
-      matchedParent?.name ||
-      matchedNode?.name ||
-      '日常与兴趣',
-    suggestedScenarioName:
-      (typeof obj.suggestedScenarioName === 'string' && obj.suggestedScenarioName.trim()) ||
-      matchedNode?.name ||
-      '语料精选',
-    drafts: rawDrafts.slice(0, 6).map(normalizeDraft),
-  })
 }
 
 /**

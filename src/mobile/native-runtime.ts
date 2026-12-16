@@ -10,7 +10,6 @@ import {
   CoachSummaryGapSchema,
   DIFF_LOGIC_TAGS,
   ExpressionStructureSchema,
-  ExtractCorpusResultSchema,
   GeneratedExpressionDraftSchema,
   RefactorPlanSchema,
   SAME_LOGIC_TAG,
@@ -22,7 +21,6 @@ import {
   type CoachMessage,
   type CoachSummaryGap,
   type ExpressionStructure,
-  type ExtractCorpusResult,
   type GeneratedExpressionDraft,
   type IntentProjectionGroup,
   type LogicProjectionGroup,
@@ -476,6 +474,7 @@ ${logicItemsRule}
 }
 
 const ScenarioDraftBatchSchema = z.object({
+  suggestedCategoryName: z.string().optional(),
   expressions: z.array(GeneratedExpressionDraftSchema).min(1).max(6),
 })
 
@@ -783,66 +782,6 @@ ${CHINESE_PLAIN_BASELINE}
       return buildSnapshot(await idbWriteTree(data, lang))
     }),
 
-  extractCorpus: async (corpusText: string): Promise<{ result: ExtractCorpusResult }> => {
-    const [settings, tree] = await Promise.all([idbReadSettings(), idbReadTree()])
-    const config = resolveClientLlm(settings)
-    const raw = await clientChatJson(
-      {
-        config,
-        temperature: 0.4,
-        messages: [
-          {
-            role: 'system',
-            content: `${buildGardenerRules(settings.targetLanguage)}
-任务：阅读用户粘贴的外部语料（剧集台词/播客/文章段落），提炼 3~6 条最值得背下来直接开口用的地道口语整句，并给出建议归类的大场景与子场景。
-严格返回 JSON：
-{"suggestedParentName":"...","suggestedScenarioName":"...","existingScenarioNodeId":null,"drafts":[{"situation":"...","primaryText":"...","variants":[{"text":"...","toneHint":"..."}],"intent":null,"structure":{"englishNote":"","logicItems":[],"logicTip":"...","forwardChunks":[{"chunk":"...","role":"..."}]}}]}`,
-          },
-          {
-            role: 'user',
-            content: JSON.stringify({
-              corpusText: corpusText.slice(0, 4000),
-              existingNodes: tree.nodes.map((n) => ({
-                id: n.id,
-                name: n.name,
-                parentId: n.parentId,
-              })),
-            }),
-          },
-        ],
-      },
-      z.unknown(),
-    )
-    const obj = (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown>
-    const existingId =
-      typeof obj.existingScenarioNodeId === 'string' && obj.existingScenarioNodeId.trim()
-        ? obj.existingScenarioNodeId.trim()
-        : null
-    const matchedNode = existingId ? tree.nodes.find((n) => n.id === existingId) : undefined
-    const matchedParent = matchedNode?.parentId
-      ? tree.nodes.find((n) => n.id === matchedNode.parentId)
-      : undefined
-    const rawDrafts = Array.isArray(obj.drafts)
-      ? obj.drafts
-      : Array.isArray(obj.expressions)
-        ? obj.expressions
-        : []
-    const result = ExtractCorpusResultSchema.parse({
-      existingScenarioNodeId: matchedNode ? matchedNode.id : null,
-      suggestedParentName:
-        (typeof obj.suggestedParentName === 'string' && obj.suggestedParentName.trim()) ||
-        matchedParent?.name ||
-        matchedNode?.name ||
-        '日常与兴趣',
-      suggestedScenarioName:
-        (typeof obj.suggestedScenarioName === 'string' && obj.suggestedScenarioName.trim()) ||
-        matchedNode?.name ||
-        '语料精选',
-      drafts: rawDrafts.slice(0, 6).map(normalizeDraft),
-    })
-    return { result }
-  },
-
   askExpression: async (payload: {
     situation: string
     primaryText: string
@@ -915,9 +854,13 @@ ${CHINESE_PLAIN_BASELINE}
     categoryName: string
     scenarioName: string
     description?: string
-  }): Promise<{ drafts: GeneratedExpressionDraft[] }> => {
+  }): Promise<{ drafts: GeneratedExpressionDraft[]; suggestedCategoryName?: string }> => {
     const settings = await idbReadSettings()
     const config = resolveClientLlm(settings)
+    const isCustom = payload.categoryName === '自定义场景'
+    const categoryPrompt = isCustom
+      ? `\n同时请为这个自定义主题从 [日常社交、日常与兴趣、公共出行与消费、职场沟通] 中挑一个最贴合的大类填在 suggestedCategoryName 中（都不贴合时给一个 2~4 字简短生活大类名）。\n严格返回 JSON：{"suggestedCategoryName":"...","expressions":[...]}`
+      : `\n严格返回 JSON：{"expressions":[...]}`
     const result = await clientChatJson(
       {
         config,
@@ -927,8 +870,7 @@ ${CHINESE_PLAIN_BASELINE}
           {
             role: 'user',
             content: `请为完整真实生活场景「${payload.categoryName} → ${payload.scenarioName}」（场景流：${payload.description || payload.scenarioName}）生成 4 条按真实对话推进顺序串联的地道口语表达（开场起手 → 承接回应 → 展开互动 → 自然收尾）。
-禁止生成意思雷同的同义替换，每一条必须推进对话进入下一步！
-严格返回 JSON：{"expressions":[...]}`,
+禁止生成意思雷同的同义替换，每一条必须推进对话进入下一步！${categoryPrompt}`,
           },
         ],
       },
@@ -940,7 +882,10 @@ ${CHINESE_PLAIN_BASELINE}
         return { ...obj, expressions: obj.expressions.map(normalizeDraft) }
       },
     )
-    return { drafts: result.expressions }
+    return {
+      drafts: result.expressions,
+      suggestedCategoryName: result.suggestedCategoryName?.trim() || undefined,
+    }
   },
 
   captureThought: async (userInput: string): Promise<{ suggestion: CaptureSuggestion }> => {

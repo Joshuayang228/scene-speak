@@ -15,7 +15,6 @@ import {
   askExpressionQuestion,
   captureThought,
   explainExpressionStructure,
-  extractCorpusExpressions,
   generateScenarioExpressions,
   suggestRefactorPlan,
 } from '../agents/gardener-agent.js'
@@ -284,8 +283,8 @@ export function createApiRouter(dataDir: string = DEFAULT_DATA_DIR): express.Rou
           description: z.string().min(1),
         })
         .parse(req.body)
-      const drafts = await generateScenarioExpressions(body, dataDir)
-      res.json({ drafts })
+      const { drafts, suggestedCategoryName } = await generateScenarioExpressions(body, dataDir)
+      res.json({ drafts, ...(suggestedCategoryName ? { suggestedCategoryName } : {}) })
     } catch (err) {
       sendFriendlyError(res, err, 500)
     }
@@ -297,17 +296,6 @@ export function createApiRouter(dataDir: string = DEFAULT_DATA_DIR): express.Rou
       const tree = await getTree(dataDir)
       const suggestion = await captureThought({ userInput, tree }, dataDir)
       res.json({ suggestion })
-    } catch (err) {
-      sendFriendlyError(res, err, 500)
-    }
-  })
-
-  router.post('/gardener/extract-corpus', async (req: Request, res: Response) => {
-    try {
-      const { corpusText } = z.object({ corpusText: z.string().min(1) }).parse(req.body)
-      const tree = await getTree(dataDir)
-      const result = await extractCorpusExpressions(corpusText, tree, dataDir)
-      res.json({ result })
     } catch (err) {
       sendFriendlyError(res, err, 500)
     }

@@ -13,7 +13,6 @@ import {
 } from './components/foundation'
 import {
   CaptureModal,
-  CorpusImportModal,
   LightUpScenarioModal,
   RefactorModal,
   ScenarioMapDrawer,
@@ -94,7 +93,6 @@ export default function App() {
   const [refactorTarget, setRefactorTarget] = useState<{ id: string; name: string } | null>(null)
   const [settingsOpen, setSettingsOpen] = useState(false)
   const [mapDrawerOpen, setMapDrawerOpen] = useState(false)
-  const [corpusImportOpen, setCorpusImportOpen] = useState(false)
   const [coachOpen, setCoachOpen] = useState(false)
 
   // 全局搜索、仅看待巩固筛选与当前场景管理状态
@@ -831,27 +829,14 @@ export default function App() {
                   ]}
                 />
 
-                <div className="flex items-center gap-3">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      if (!requireLlmKeyOrOpenSettings()) return
-                      setCorpusImportOpen(true)
-                    }}
-                    className="cursor-pointer py-1 text-[14px] transition-opacity hover:opacity-80 sm:py-0 sm:text-[12px]"
-                    style={{ color: 'var(--text-secondary)' }}
-                  >
-                    导入
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setMapDrawerOpen(true)}
-                    className="cursor-pointer py-1 text-[14px] transition-opacity hover:opacity-80 sm:py-0 sm:text-[12px]"
-                    style={{ color: 'var(--accent-fg)' }}
-                  >
-                    参考地图
-                  </button>
-                </div>
+                <button
+                  type="button"
+                  onClick={() => setMapDrawerOpen(true)}
+                  className="cursor-pointer py-1 text-[14px] transition-opacity hover:opacity-80 sm:py-0 sm:text-[12px]"
+                  style={{ color: 'var(--accent-fg)' }}
+                >
+                  参考地图
+                </button>
               </div>
 
               <SurfaceCard
@@ -1303,12 +1288,6 @@ export default function App() {
             handleRequestLightUp(scenarios)
           }}
           onClose={() => setMapDrawerOpen(false)}
-        />
-      )}
-      {corpusImportOpen && (
-        <CorpusImportModal
-          onClose={() => setCorpusImportOpen(false)}
-          onImported={(nodeId) => selectNode(nodeId)}
         />
       )}
       {coachOpen && (
