@@ -3,7 +3,7 @@ import { ChevronDown, ChevronRight, Loader2, Mic, Plus, Shuffle, Square, Volume2
 import type { CoachMessage, CoachSummaryGap, ExpressionItem } from '../../shared/types'
 import { api, blobToPcm16Wav, playSpeechText, stopActiveAudio } from '../services/api'
 import { useAppStore } from '../stores/app-store'
-import { ActionButton, IconButton, ModalShell, Switch } from './foundation'
+import { ActionButton, IconButton, ModalShell, Switch } from 'mrcap-ui'
 
 interface VoiceCoachModalProps {
   scopeLabel: string

@@ -3,7 +3,7 @@ import type { ExpressionItem } from '../../shared/types'
 import { api, playSpeechText } from '../services/api'
 import { APP_ICONS } from '../shared/icon-registry'
 import { useAppStore } from '../stores/app-store'
-import { ActionButton, IconButton, SurfaceCard, TextField } from './foundation'
+import { ActionButton, IconButton, SurfaceCard, TextField } from 'mrcap-ui'
 
 interface ExpressionCardProps {
   item: ExpressionItem

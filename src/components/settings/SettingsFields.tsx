@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { LAYOUT_CLASSES } from '../../shared/content-layout'
+import { LAYOUT_CLASSES } from 'mrcap-ui'
 
 /**
  * 设置页结构控件（移植自 ../my-agent/src/components/settings/SettingsFields.tsx）

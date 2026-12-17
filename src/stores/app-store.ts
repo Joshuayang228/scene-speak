@@ -11,7 +11,7 @@ import type {
 } from '../../shared/types'
 import { api, type TreeSnapshotResponse } from '../services/api'
 import { checkForAppUpdate, type AppUpdateInfo } from '../services/update-checker'
-import { normalizeThemeId, type ThemeId } from '../shared/design-asset-registry'
+import { normalizeThemeId, type ThemeId } from 'mrcap-ui'
 
 export type ViewMode = 'scenario' | 'intent'
 export type ActivePage = 'home' | 'browse'

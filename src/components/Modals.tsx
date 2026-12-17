@@ -16,7 +16,6 @@ import {
 } from '../../shared/types'
 import { api, exportJsonBackup, playSpeechText } from '../services/api'
 import { APP_VERSION } from '../services/update-checker'
-import { DESIGN_THEME_ASSETS } from '../shared/design-asset-registry'
 import { APP_ICONS } from '../shared/icon-registry'
 import {
   detectPresetIdFromBaseUrl,
@@ -26,13 +25,14 @@ import {
 import { useAppStore } from '../stores/app-store'
 import {
   ActionButton,
+  DESIGN_THEME_ASSETS,
   IconButton,
   InlineNotice,
   ModalShell,
   SelectField,
   Switch,
   TextField,
-} from './foundation'
+} from 'mrcap-ui'
 import { SettingCard, SettingGroup, SettingRow } from './settings/SettingsFields'
 
 const Check = APP_ICONS.check

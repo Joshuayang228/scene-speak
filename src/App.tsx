@@ -10,7 +10,7 @@ import {
   SegmentedControl,
   SurfaceCard,
   TextField,
-} from './components/foundation'
+} from 'mrcap-ui'
 import {
   CaptureModal,
   LightUpScenarioModal,
