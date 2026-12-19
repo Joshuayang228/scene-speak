@@ -11,7 +11,7 @@
 | ② 技术调研与架构设计 | ✅ 完成 | 参考 `../my-agent/` 与本机环境，落盘全栈 TS 架构与确定性 TTS/STT 方案 | [architecture.md](./architecture.md) |
 | ③ MVP 核心实现与验证 | ✅ 完成 | 全栈 TS MVP、L2 Foundation UI、CEFR 6 意图与 4 组 22 场景、6 思维差异与去 AI 味提示词底线全量通过门禁 | [architecture.md](./architecture.md) |
 | ④ v2 多语言分库与 Android 正式发版 | ✅ 完成 | 表达编辑/场景管理/搜索/语料导入、6 语种独立分库、Android 熄屏保活与原生分享、GitHub Actions 签名 Release APK (`v0.2.0`) 与并发写安全加固 | [v2-roadmap.md](./requirements/v2-roadmap.md) |
-| ⑤ UI 依赖与样式同步 | ✅ 完成 | mrcap-ui v0.7.0、语义字号、依赖一致性检查 | [质量总控](quality.md) |
+| ⑤ UI 依赖与样式同步 | ✅ 完成 | mrcap-ui v0.7.1、语义字号、依赖一致性检查 | [质量总控](quality.md) |
 
 **卡点**：无
 
@@ -43,3 +43,7 @@
 
 - 将清单 v0.2.0 与锁定包 v0.1.0 统一升级至 v0.7.0。补齐版本一致性回归，组件门禁扩至整个 src。
 - 迁移 19 处小数字号和 87 处 11–15px 固定字号，侧栏搜索复用 TextField，保留原有搜索、清空与外框行为。
+
+### 2026-12-20 · 复合输入框
+
+升级 mrcap-ui v0.7.1。侧栏搜索将纵向留白移入实际输入区，首页四行输入与推荐文案共享字号和行高，修复两个外壳的聚焦边框。

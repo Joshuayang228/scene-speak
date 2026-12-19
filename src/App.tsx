@@ -409,9 +409,8 @@ export default function App() {
         {tree.expressions.length > 0 && (
           <div className="px-2.5 pt-3 pb-2 md:pt-0">
             <div
-              className="flex items-center gap-1.5 rounded-[var(--radius-control)] border px-2.5 py-1.5 transition-colors focus-within:border-[color-mix(in_srgb,var(--accent)_48%,var(--border-color))]"
+              className="flex items-center gap-1.5 rounded-[var(--radius-control)] border border-[var(--border-color)] px-2.5 transition-colors focus-within:border-[color-mix(in_srgb,var(--accent)_48%,var(--border-color))]"
               style={{
-                borderColor: 'var(--border-color)',
                 backgroundColor: 'color-mix(in srgb, var(--card-bg) 82%, transparent)',
               }}
             >
@@ -422,7 +421,7 @@ export default function App() {
                 onChange={(e: ChangeEvent<HTMLInputElement>) => setSearchQuery(e.target.value)}
                 placeholder="搜索表达..."
                 aria-label="搜索已学表达"
-                className="flex-1"
+                className="flex-1 py-1.5 text-[length:var(--type-control)]"
               />
               {searchQuery && (
                 <button
@@ -840,7 +839,7 @@ export default function App() {
 
               <SurfaceCard
                 padding="none"
-                className="transition-colors focus-within:border-[color-mix(in_srgb,var(--accent)_48%,var(--border-color))]"
+                className="transition-colors focus-within:border-[color-mix(in_srgb,var(--accent)_48%,var(--border-color))]!"
               >
                 <div className="relative px-4 pt-4 pb-1.5 sm:pt-3.5 sm:pb-1">
                   {homeMode === 'scenario' && recommendation && !homeInput && (
@@ -892,7 +891,7 @@ export default function App() {
                           : '输入想学的新场景主题（如：去健身房跟老外搭话、聊最近试用的 AI 工具）...'
                         : '输入一句想说的中文（如：跟同事说这事我下午再看看）或喜欢的英文台词...'
                     }
-                    className="w-full resize-none text-[length:var(--type-title)] leading-relaxed sm:text-[length:var(--type-body)]"
+                    className="block w-full resize-none text-[length:var(--type-title)] leading-relaxed sm:text-[length:var(--type-body)]"
                   />
                 </div>
 
