@@ -44,6 +44,10 @@
 - 将清单 v0.2.0 与锁定包 v0.1.0 统一升级至 v0.7.0。补齐版本一致性回归，组件门禁扩至整个 src。
 - 迁移 19 处小数字号和 87 处 11–15px 固定字号，侧栏搜索复用 TextField，保留原有搜索、清空与外框行为。
 
+### 2026-12-20 · 接入 mrcap-llm 中台
+
+接入 `mrcap-llm#v0.1.2`，删除本地副本 `src/shared/provider-presets.ts`，将 `server/llm/client.ts` 收敛为中台薄适配层，并将 `recommendation-service` / `stt-service` / `tts-service` 的本机免密判断统一迁至 `allowsKeylessConnection()`；`tests/foundation-gate.test.ts` 同步启用 `mrcap-llm/gate` 门禁与双中台版本一致性校验。
+
 ### 2026-12-20 · 复合输入框
 
 升级 mrcap-ui v0.7.1。侧栏搜索将纵向留白移入实际输入区，首页四行输入与推荐文案共享字号和行高，修复两个外壳的聚焦边框。

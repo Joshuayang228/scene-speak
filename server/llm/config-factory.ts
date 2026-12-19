@@ -1,3 +1,4 @@
+import { detectProvider, maskSecret } from 'mrcap-llm'
 import type { AppSettings, LLMProvider } from '../../shared/types.js'
 import { DEFAULT_DATA_DIR, readRawSettings } from '../storage/json-store.js'
 
@@ -35,11 +36,7 @@ export function detectProviderFromBaseUrl(
   baseUrl: string,
   explicit: LLMProvider = 'auto',
 ): Exclude<LLMProvider, 'auto'> {
-  if (explicit !== 'auto') return explicit
-  const lower = baseUrl.toLowerCase()
-  if (lower.includes('anthropic.com')) return 'anthropic'
-  if (lower.includes('generativelanguage.googleapis.com')) return 'gemini'
-  return 'openai'
+  return detectProvider({ baseUrl, provider: explicit })
 }
 
 function cleanUrl(url: string, fallback: string): string {
@@ -157,9 +154,4 @@ export async function loadSTTConfig(dataDir = DEFAULT_DATA_DIR): Promise<Resolve
   return resolveSTTConfig(await readRawSettings(dataDir))
 }
 
-export function maskSecret(secret: string): string {
-  const trimmed = secret.trim()
-  if (!trimmed) return ''
-  if (trimmed.length <= 8) return '••••••••'
-  return `${trimmed.slice(0, 4)}••••${trimmed.slice(-4)}`
-}
+export { maskSecret }

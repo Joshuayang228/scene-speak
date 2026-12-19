@@ -1,3 +1,4 @@
+import { allowsKeylessConnection } from 'mrcap-llm'
 import { TARGET_LANGUAGE_META } from '../../shared/types.js'
 import { loadSTTConfig } from '../llm/config-factory.js'
 import { DEFAULT_DATA_DIR, readRawSettings } from '../storage/json-store.js'
@@ -20,11 +21,7 @@ export async function transcribeAudio(
 
   const [config, settings] = await Promise.all([loadSTTConfig(dataDir), readRawSettings(dataDir)])
   const sttLang = TARGET_LANGUAGE_META[settings.targetLanguage].sttCode
-  if (
-    !config.apiKey &&
-    !config.baseUrl.includes('localhost') &&
-    !config.baseUrl.includes('127.0.0.1')
-  ) {
+  if (!config.apiKey && !allowsKeylessConnection({ baseUrl: config.baseUrl })) {
     throw new Error('请先在设置中配置 STT 语音识别 API Key（或复用主模型 API Key）')
   }
 

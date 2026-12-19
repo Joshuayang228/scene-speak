@@ -1,6 +1,7 @@
 import { createHash } from 'node:crypto'
 import fs from 'node:fs/promises'
 import path from 'node:path'
+import { allowsKeylessConnection } from 'mrcap-llm'
 import { loadTTSConfig } from '../llm/config-factory.js'
 import { DEFAULT_DATA_DIR, resolveSafeDataPath } from '../storage/json-store.js'
 
@@ -97,11 +98,7 @@ export async function synthesizeSpeech(
     // 缓存未命中，调用远端标准 TTS API
   }
 
-  if (
-    !config.apiKey &&
-    !config.baseUrl.includes('localhost') &&
-    !config.baseUrl.includes('127.0.0.1')
-  ) {
+  if (!config.apiKey && !allowsKeylessConnection({ baseUrl: config.baseUrl })) {
     throw new Error('请先在设置中配置 TTS 配音 API Key（或复用主模型 API Key）')
   }
 

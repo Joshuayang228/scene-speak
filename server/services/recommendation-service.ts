@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { hasLLMAuthentication } from 'mrcap-llm'
 import type { MapMicroScenario, RecommendationResult, ScenarioMap, TreeStoreData } from '../../shared/types.js'
 import { chatCompleteJson } from '../llm/client.js'
 import { loadAuxLLMConfig } from '../llm/config-factory.js'
@@ -59,10 +60,7 @@ export async function recommendNextScenario(
   const fallbackPick = sortedByPriority[0]
 
   const config = await loadAuxLLMConfig(dataDir)
-  const hasModel =
-    Boolean(config.apiKey) ||
-    config.baseUrl.includes('localhost') ||
-    config.baseUrl.includes('127.0.0.1')
+  const hasModel = hasLLMAuthentication(config)
 
   if (!hasModel) {
     const reason =

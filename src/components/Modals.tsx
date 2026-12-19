@@ -21,7 +21,7 @@ import {
   detectPresetIdFromBaseUrl,
   PROVIDER_PRESET_GROUPS,
   PROVIDER_PRESETS,
-} from '../shared/provider-presets'
+} from 'mrcap-llm'
 import { useAppStore } from '../stores/app-store'
 import {
   ActionButton,
@@ -710,17 +710,24 @@ export function SettingsModal({ onClose }: { onClose: () => void }) {
 
   function handlePresetChange(presetId: string) {
     if (!form) return
-    const preset = PROVIDER_PRESETS.find((p) => p.id === presetId)
-    if (!preset) return
     setTestNotice(null)
     setFetchedModels([])
+    if (presetId === 'custom') {
+      setForm({
+        ...form,
+        llm: { ...form.llm, provider: 'auto', baseUrl: '' },
+      })
+      return
+    }
+    const preset = PROVIDER_PRESETS.find((p) => p.id === presetId)
+    if (!preset) return
     setForm({
       ...form,
       llm: {
         ...form.llm,
         provider: preset.provider,
         baseUrl: preset.baseUrl || form.llm.baseUrl,
-        model: preset.defaultModel || form.llm.model,
+        model: preset.suggestedModel || form.llm.model,
       },
     })
   }
@@ -997,14 +1004,15 @@ export function SettingsModal({ onClose }: { onClose: () => void }) {
                   className={fieldClass}
                 >
                   {PROVIDER_PRESET_GROUPS.map((group) => (
-                    <optgroup key={group} label={group}>
-                      {PROVIDER_PRESETS.filter((p) => p.group === group).map((p) => (
+                    <optgroup key={group.group} label={group.group}>
+                      {group.items.map((p) => (
                         <option key={p.id} value={p.id}>
                           {p.label}
                         </option>
                       ))}
                     </optgroup>
                   ))}
+                  <option value="custom">自定义 OpenAI 兼容地址</option>
                 </SelectField>
               </label>
 

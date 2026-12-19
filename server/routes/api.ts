@@ -18,7 +18,7 @@ import {
   generateScenarioExpressions,
   suggestRefactorPlan,
 } from '../agents/gardener-agent.js'
-import { chatComplete, listProviderModels } from '../llm/client.js'
+import { listProviderModels, testProviderConnection } from '../llm/client.js'
 import { maskSecret, resolvePrimaryLLMConfig } from '../llm/config-factory.js'
 import { projectIntentGroups, projectLogicGroups } from '../services/projection-service.js'
 import { recommendNextScenario } from '../services/recommendation-service.js'
@@ -483,13 +483,8 @@ export function createApiRouter(dataDir: string = DEFAULT_DATA_DIR): express.Rou
         llm: { ...incoming.llm, apiKey: resolvedKey },
       })
       const config = resolvePrimaryLLMConfig(testSettings)
-      const start = Date.now()
-      await chatComplete({
-        config: { ...config, disableThinking: true, timeoutMs: 15_000 },
-        temperature: 0,
-        messages: [{ role: 'user', content: 'Reply OK' }],
-      })
-      res.json({ ok: true, latencyMs: Date.now() - start, model: config.model })
+      const result = await testProviderConnection({ ...config, disableThinking: true, timeoutMs: 15_000 })
+      res.json({ ok: true, latencyMs: result.latencyMs, model: result.model })
     } catch (err) {
       sendFriendlyError(res, err, 400)
     }
