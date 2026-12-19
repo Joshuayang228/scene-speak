@@ -240,7 +240,7 @@ export function LightUpScenarioModal({
             <div key={batch.scenario.id} className="space-y-2.5">
               {batches.length > 1 && (
                 <div
-                  className="text-[12px] font-medium"
+                  className="text-[length:var(--type-caption)] font-medium"
                   style={{ color: 'var(--text-secondary)' }}
                 >
                   {batch.scenario.categoryName} / {batch.scenario.name}
@@ -263,7 +263,7 @@ export function LightUpScenarioModal({
                       <div className="text-xs" style={{ color: 'var(--text-secondary)' }}>
                         {d.situation}
                       </div>
-                      <div className="mt-1 text-[15px] font-medium leading-snug">
+                      <div className="mt-1 text-[length:var(--type-title)] font-medium leading-snug">
                         {d.primaryText}
                       </div>
                     </div>
@@ -440,7 +440,7 @@ export function CaptureModal({
           >
             <div className="grid grid-cols-2 gap-2.5">
               <label className="space-y-1">
-                <span className="block text-[11px]" style={{ color: 'var(--text-muted)' }}>
+                <span className="block text-[length:var(--type-meta)]" style={{ color: 'var(--text-muted)' }}>
                   大场景
                 </span>
                 <TextField
@@ -451,7 +451,7 @@ export function CaptureModal({
                 />
               </label>
               <label className="space-y-1">
-                <span className="block text-[11px]" style={{ color: 'var(--text-muted)' }}>
+                <span className="block text-[length:var(--type-meta)]" style={{ color: 'var(--text-muted)' }}>
                   子场景
                 </span>
                 <TextField
@@ -835,7 +835,7 @@ export function SettingsModal({ onClose }: { onClose: () => void }) {
     }
   }
 
-  const fieldClass = 'mt-1.5 h-9 w-full px-3 text-[12.5px]'
+  const fieldClass = 'mt-1.5 h-9 w-full px-3 text-[length:var(--type-control)]'
 
   return (
     <ModalShell
@@ -862,14 +862,14 @@ export function SettingsModal({ onClose }: { onClose: () => void }) {
               <div className="min-w-0">
                 <div className="font-medium">发现新版本 v{updateInfo.version}</div>
                 {updateInfo.notes && (
-                  <div className="mt-0.5 text-[11.5px] opacity-85">{updateInfo.notes}</div>
+                  <div className="mt-0.5 text-[length:var(--type-caption)] opacity-85">{updateInfo.notes}</div>
                 )}
               </div>
               <a
                 href={updateInfo.downloadUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="shrink-0 rounded-[var(--radius-control)] px-2.5 py-1 text-[12px] font-medium transition-opacity hover:opacity-85"
+                className="shrink-0 rounded-[var(--radius-control)] px-2.5 py-1 text-[length:var(--type-caption)] font-medium transition-opacity hover:opacity-85"
                 style={{
                   backgroundColor: 'var(--accent)',
                   color: '#fff',
@@ -923,7 +923,7 @@ export function SettingsModal({ onClose }: { onClose: () => void }) {
                     onChange={(e) =>
                       setForm({ ...form, targetLanguage: e.target.value as TargetLanguage })
                     }
-                    className="h-8 w-40 px-2.5 text-[12px]"
+                    className="h-8 w-40 px-2.5 text-[length:var(--type-caption)]"
                   >
                     {TARGET_LANGUAGES.map((code) => (
                       <option key={code} value={code}>
@@ -950,7 +950,7 @@ export function SettingsModal({ onClose }: { onClose: () => void }) {
                 <SettingRow label="本地数据备份">
                   <div className="flex items-center gap-1.5">
                     <ActionButton onClick={handleExportBackup}>导出 JSON</ActionButton>
-                    <label className="inline-flex cursor-pointer items-center rounded-[var(--radius-control)] border px-2.5 py-1 text-[12px] font-medium transition-colors hover:bg-[var(--hover-overlay)]"
+                    <label className="inline-flex cursor-pointer items-center rounded-[var(--radius-control)] border px-2.5 py-1 text-[length:var(--type-caption)] font-medium transition-colors hover:bg-[var(--hover-overlay)]"
                       style={{
                         borderColor: 'var(--border-subtle)',
                         backgroundColor: 'var(--card-bg)',
@@ -988,7 +988,7 @@ export function SettingsModal({ onClose }: { onClose: () => void }) {
         >
           <SettingCard>
             <div className="space-y-3.5">
-              <label className="block min-w-0 text-[12px]" style={{ color: 'var(--text-muted)' }}>
+              <label className="block min-w-0 text-[length:var(--type-caption)]" style={{ color: 'var(--text-muted)' }}>
                 服务商预设
                 <SelectField
                   aria-label="服务商预设"
@@ -1008,7 +1008,7 @@ export function SettingsModal({ onClose }: { onClose: () => void }) {
                 </SelectField>
               </label>
 
-              <label className="block min-w-0 text-[12px]" style={{ color: 'var(--text-muted)' }}>
+              <label className="block min-w-0 text-[length:var(--type-caption)]" style={{ color: 'var(--text-muted)' }}>
                 Base URL
                 <TextField
                   appearance="outlined"
@@ -1021,7 +1021,7 @@ export function SettingsModal({ onClose }: { onClose: () => void }) {
                 />
               </label>
 
-              <label className="block min-w-0 text-[12px]" style={{ color: 'var(--text-muted)' }}>
+              <label className="block min-w-0 text-[length:var(--type-caption)]" style={{ color: 'var(--text-muted)' }}>
                 API Key
                 <TextField
                   appearance="outlined"
@@ -1038,7 +1038,7 @@ export function SettingsModal({ onClose }: { onClose: () => void }) {
 
               <div className="min-w-0">
                 <div className="flex items-center justify-between gap-2">
-                  <span className="text-[12px]" style={{ color: 'var(--text-muted)' }}>
+                  <span className="text-[length:var(--type-caption)]" style={{ color: 'var(--text-muted)' }}>
                     模型名称
                   </span>
                   <ActionButton
@@ -1123,7 +1123,7 @@ export function SettingsModal({ onClose }: { onClose: () => void }) {
                       setForm({ ...form, tts: { ...form.tts, voice: e.target.value } })
                     }
                     placeholder="alloy / nova"
-                    className="h-8 w-36 px-2.5 text-[12px]"
+                    className="h-8 w-36 px-2.5 text-[length:var(--type-caption)]"
                   />
                 )}
               </SettingRow>
@@ -1145,7 +1145,7 @@ export function SettingsModal({ onClose }: { onClose: () => void }) {
                 style={{ borderColor: 'var(--border-subtle)' }}
               >
                 <div className="grid gap-3 sm:grid-cols-2">
-                  <label className="min-w-0 text-[12px] sm:col-span-2" style={{ color: 'var(--text-muted)' }}>
+                  <label className="min-w-0 text-[length:var(--type-caption)] sm:col-span-2" style={{ color: 'var(--text-muted)' }}>
                     TTS Base URL
                     <TextField
                       appearance="outlined"
@@ -1157,7 +1157,7 @@ export function SettingsModal({ onClose }: { onClose: () => void }) {
                       className={fieldClass}
                     />
                   </label>
-                  <label className="min-w-0 text-[12px]" style={{ color: 'var(--text-muted)' }}>
+                  <label className="min-w-0 text-[length:var(--type-caption)]" style={{ color: 'var(--text-muted)' }}>
                     TTS Model
                     <TextField
                       appearance="outlined"
@@ -1168,7 +1168,7 @@ export function SettingsModal({ onClose }: { onClose: () => void }) {
                       className={fieldClass}
                     />
                   </label>
-                  <label className="min-w-0 text-[12px]" style={{ color: 'var(--text-muted)' }}>
+                  <label className="min-w-0 text-[length:var(--type-caption)]" style={{ color: 'var(--text-muted)' }}>
                     TTS Voice
                     <TextField
                       appearance="outlined"
@@ -1179,7 +1179,7 @@ export function SettingsModal({ onClose }: { onClose: () => void }) {
                       className={fieldClass}
                     />
                   </label>
-                  <label className="min-w-0 text-[12px] sm:col-span-2" style={{ color: 'var(--text-muted)' }}>
+                  <label className="min-w-0 text-[length:var(--type-caption)] sm:col-span-2" style={{ color: 'var(--text-muted)' }}>
                     TTS API Key
                     <TextField
                       appearance="outlined"
@@ -1198,7 +1198,7 @@ export function SettingsModal({ onClose }: { onClose: () => void }) {
                   className="grid gap-3 border-t pt-4 sm:grid-cols-2"
                   style={{ borderColor: 'var(--border-subtle)' }}
                 >
-                  <label className="min-w-0 text-[12px] sm:col-span-2" style={{ color: 'var(--text-muted)' }}>
+                  <label className="min-w-0 text-[length:var(--type-caption)] sm:col-span-2" style={{ color: 'var(--text-muted)' }}>
                     STT Base URL
                     <TextField
                       appearance="outlined"
@@ -1210,7 +1210,7 @@ export function SettingsModal({ onClose }: { onClose: () => void }) {
                       className={fieldClass}
                     />
                   </label>
-                  <label className="min-w-0 text-[12px]" style={{ color: 'var(--text-muted)' }}>
+                  <label className="min-w-0 text-[length:var(--type-caption)]" style={{ color: 'var(--text-muted)' }}>
                     STT Model
                     <TextField
                       appearance="outlined"
@@ -1221,7 +1221,7 @@ export function SettingsModal({ onClose }: { onClose: () => void }) {
                       className={fieldClass}
                     />
                   </label>
-                  <label className="min-w-0 text-[12px]" style={{ color: 'var(--text-muted)' }}>
+                  <label className="min-w-0 text-[length:var(--type-caption)]" style={{ color: 'var(--text-muted)' }}>
                     STT API Key
                     <TextField
                       appearance="outlined"
@@ -1255,7 +1255,7 @@ export function SettingsModal({ onClose }: { onClose: () => void }) {
 
             {showMethodology && (
               <div
-                className="space-y-4 border-t p-4 text-[12px] leading-relaxed"
+                className="space-y-4 border-t p-4 text-[length:var(--type-caption)] leading-relaxed"
                 style={{ borderColor: 'var(--border-subtle)', color: 'var(--text-secondary)' }}
               >
                 <div className="space-y-1">
@@ -1317,7 +1317,7 @@ export function SettingsModal({ onClose }: { onClose: () => void }) {
         className="flex items-center justify-between gap-2 border-t px-5 py-3.5"
         style={{ borderColor: 'var(--border-subtle)' }}
       >
-        <div className="flex items-center gap-2 text-[11.5px]" style={{ color: 'var(--text-muted)' }}>
+        <div className="flex items-center gap-2 text-[length:var(--type-caption)]" style={{ color: 'var(--text-muted)' }}>
           <span className="tabular-nums">v{APP_VERSION}</span>
           <button
             type="button"
@@ -1395,7 +1395,7 @@ export function ScenarioMapDrawer({
           <h2 className="text-[16px] font-semibold" style={{ color: 'var(--text-primary)' }}>
             参考地图
           </h2>
-          <span className="text-[12px] tabular-nums" style={{ color: 'var(--text-muted)' }}>
+          <span className="text-[length:var(--type-caption)] tabular-nums" style={{ color: 'var(--text-muted)' }}>
             已点亮 {totalLit}/{totalCount}
           </span>
         </div>
@@ -1410,11 +1410,11 @@ export function ScenarioMapDrawer({
           return (
             <section key={cat.id} className="space-y-2.5">
               <div className="flex items-baseline gap-2">
-                <h3 className="text-[13px] font-medium" style={{ color: 'var(--text-secondary)' }}>
+                <h3 className="text-[length:var(--type-control)] font-medium" style={{ color: 'var(--text-secondary)' }}>
                   {cat.name}
                 </h3>
                 <span
-                  className="text-[11px] tabular-nums"
+                  className="text-[length:var(--type-meta)] tabular-nums"
                   style={{ color: litCount > 0 ? 'var(--success)' : 'var(--text-muted)' }}
                 >
                   {litCount}/{cat.scenarios.length}
@@ -1441,7 +1441,7 @@ export function ScenarioMapDrawer({
                           priority: sc.priority,
                         })
                       }
-                      className="inline-flex cursor-pointer items-center gap-1.5 rounded-[var(--radius-md)] border px-3.5 py-2 text-[13px] transition-colors hover:border-[var(--accent)] disabled:cursor-default disabled:hover:border-[var(--border-subtle)]"
+                      className="inline-flex cursor-pointer items-center gap-1.5 rounded-[var(--radius-md)] border px-3.5 py-2 text-[length:var(--type-control)] transition-colors hover:border-[var(--accent)] disabled:cursor-default disabled:hover:border-[var(--border-subtle)]"
                       style={{
                         borderColor: isSelected ? 'var(--accent)' : 'var(--border-subtle)',
                         backgroundColor: isLit
@@ -1468,7 +1468,7 @@ export function ScenarioMapDrawer({
       </div>
 
       <div className="flex flex-wrap items-center justify-between gap-3 px-6 pb-4 pt-2">
-        <span className="text-[12px]" style={{ color: 'var(--text-muted)' }}>
+        <span className="text-[length:var(--type-caption)]" style={{ color: 'var(--text-muted)' }}>
           没找到想聊的？回首页直接输入任意主题即可
         </span>
         <ActionButton

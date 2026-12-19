@@ -393,7 +393,7 @@ export default function App() {
               setActivePage('home')
               setMobileNavOpen(false)
             }}
-            className="flex w-full cursor-pointer items-center gap-2 rounded-[var(--radius-md)] px-2.5 py-2 text-left text-[13px] transition-colors hover:bg-[var(--sidebar-hover)]"
+            className="flex w-full cursor-pointer items-center gap-2 rounded-[var(--radius-md)] px-2.5 py-2 text-left text-[length:var(--type-control)] transition-colors hover:bg-[var(--sidebar-hover)]"
             style={{
               backgroundColor: activePage === 'home' ? 'var(--sidebar-active)' : undefined,
               color: activePage === 'home' ? 'var(--accent-fg)' : 'var(--text-primary)',
@@ -416,14 +416,13 @@ export default function App() {
               }}
             >
               <SearchIcon size={14} className="shrink-0" style={{ color: 'var(--text-muted)' }} />
-              <input
-                type="text"
+              <TextField
+                appearance="embedded"
                 value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
+                onChange={(e: ChangeEvent<HTMLInputElement>) => setSearchQuery(e.target.value)}
                 placeholder="搜索表达..."
                 aria-label="搜索已学表达"
-                className="min-w-0 flex-1 bg-transparent text-[13px] outline-none"
-                style={{ color: 'var(--text-primary)' }}
+                className="flex-1"
               />
               {searchQuery && (
                 <button
@@ -465,7 +464,7 @@ export default function App() {
                   type="button"
                   aria-pressed={active}
                   onClick={() => setViewMode(tab.id as ViewMode)}
-                  className="cursor-pointer rounded-[8px] py-1.5 text-center text-[13px] transition-all hover:text-[var(--text-primary)] sm:py-1 sm:text-[12px]"
+                  className="cursor-pointer rounded-[8px] py-1.5 text-center text-[length:var(--type-control)] transition-all hover:text-[var(--text-primary)] sm:py-1 sm:text-[length:var(--type-caption)]"
                   style={{
                     backgroundColor: active ? 'var(--card-bg)' : 'transparent',
                     color: active ? 'var(--text-primary)' : 'var(--text-secondary)',
@@ -485,7 +484,7 @@ export default function App() {
         <div className="scrollbar-hover flex-1 overflow-y-auto px-2 pb-5 [mask-image:linear-gradient(to_bottom,black_calc(100%-18px),transparent)]">
           {searchQuery.trim() ? (
             searchResults.length === 0 ? (
-              <div className="px-2.5 py-4 text-[13px] sm:text-[12px]" style={{ color: 'var(--text-muted)' }}>
+              <div className="px-2.5 py-4 text-[length:var(--type-control)] sm:text-[length:var(--type-caption)]" style={{ color: 'var(--text-muted)' }}>
                 未找到匹配的表达。
               </div>
             ) : (
@@ -501,10 +500,10 @@ export default function App() {
                     }}
                     className="flex w-full cursor-pointer flex-col gap-0.5 rounded-[var(--radius-md)] px-2.5 py-2 text-left transition-colors hover:bg-[var(--sidebar-hover)]"
                   >
-                    <span className="truncate text-[13.5px] font-medium sm:text-[12.5px]" style={{ color: 'var(--text-primary)' }}>
+                    <span className="truncate text-[length:var(--type-body)] font-medium sm:text-[length:var(--type-control)]" style={{ color: 'var(--text-primary)' }}>
                       {expr.primaryText}
                     </span>
-                    <span className="truncate text-[12px] sm:text-[11px]" style={{ color: 'var(--text-muted)' }}>
+                    <span className="truncate text-[length:var(--type-caption)] sm:text-[length:var(--type-meta)]" style={{ color: 'var(--text-muted)' }}>
                       {expr.situation} · {getScenarioPathLabel(expr.scenarioNodeId)}
                     </span>
                   </button>
@@ -513,7 +512,7 @@ export default function App() {
             )
           ) : viewMode === 'scenario' ? (
             rootNodes.length === 0 ? (
-              <div className="px-2.5 py-4 text-[14px] leading-relaxed sm:text-[12px]" style={{ color: 'var(--text-muted)' }}>
+              <div className="px-2.5 py-4 text-[length:var(--type-body)] leading-relaxed sm:text-[length:var(--type-caption)]" style={{ color: 'var(--text-muted)' }}>
                 在首页点亮第一个场景后，你的场景目录会在这里生长。
               </div>
             ) : (
@@ -536,7 +535,7 @@ export default function App() {
                       <button
                         type="button"
                         onClick={() => toggleRootExpand(root.id)}
-                        className="flex w-full cursor-pointer items-center justify-between rounded-[var(--radius-md)] px-2 py-2.5 text-left text-[15px] transition-colors hover:bg-[var(--sidebar-hover)] sm:py-2 sm:text-[13px]"
+                        className="flex w-full cursor-pointer items-center justify-between rounded-[var(--radius-md)] px-2 py-2.5 text-left text-[length:var(--type-title)] transition-colors hover:bg-[var(--sidebar-hover)] sm:py-2 sm:text-[length:var(--type-control)]"
                         style={{ color: 'var(--text-primary)' }}
                       >
                         <span className="flex min-w-0 items-center gap-1.5">
@@ -556,7 +555,7 @@ export default function App() {
                           <span className="truncate font-medium">{root.name}</span>
                         </span>
                         <span
-                          className="shrink-0 pl-2 text-[11px] tabular-nums"
+                          className="shrink-0 pl-2 text-[length:var(--type-meta)] tabular-nums"
                           style={{
                             color: rootAllMastered ? 'var(--success)' : 'var(--text-muted)',
                           }}
@@ -590,7 +589,7 @@ export default function App() {
                                     selectNode(child.id)
                                     setMobileNavOpen(false)
                                   }}
-                                  className="flex w-full cursor-pointer items-center justify-between rounded-[var(--radius-md)] px-2.5 py-2 text-left text-[15px] transition-colors hover:bg-[var(--sidebar-hover)] sm:py-1.5 sm:text-[13px]"
+                                  className="flex w-full cursor-pointer items-center justify-between rounded-[var(--radius-md)] px-2.5 py-2 text-left text-[length:var(--type-title)] transition-colors hover:bg-[var(--sidebar-hover)] sm:py-1.5 sm:text-[length:var(--type-control)]"
                                   style={{
                                     backgroundColor: active ? 'var(--sidebar-active)' : undefined,
                                     color: active ? 'var(--accent-fg)' : 'var(--text-secondary)',
@@ -599,7 +598,7 @@ export default function App() {
                                 >
                                   <span className="truncate">{child.name}</span>
                                   <span
-                                    className="shrink-0 pl-2 text-[11px] tabular-nums"
+                                    className="shrink-0 pl-2 text-[length:var(--type-meta)] tabular-nums"
                                     style={{
                                       color: allMastered ? 'var(--success)' : 'var(--text-muted)',
                                     }}
@@ -630,7 +629,7 @@ export default function App() {
                                             selectNode(gc.id)
                                             setMobileNavOpen(false)
                                           }}
-                                          className="flex w-full cursor-pointer items-center justify-between rounded-[var(--radius-md)] px-2.5 py-2 text-left text-[14px] transition-colors hover:bg-[var(--sidebar-hover)] sm:py-1.5 sm:text-[12.5px]"
+                                          className="flex w-full cursor-pointer items-center justify-between rounded-[var(--radius-md)] px-2.5 py-2 text-left text-[length:var(--type-body)] transition-colors hover:bg-[var(--sidebar-hover)] sm:py-1.5 sm:text-[length:var(--type-control)]"
                                           style={{
                                             backgroundColor: gcActive
                                               ? 'var(--sidebar-active)'
@@ -643,7 +642,7 @@ export default function App() {
                                         >
                                           <span className="truncate">{gc.name}</span>
                                           <span
-                                            className="shrink-0 pl-2 text-[11px] tabular-nums"
+                                            className="shrink-0 pl-2 text-[length:var(--type-meta)] tabular-nums"
                                             style={{
                                               color: gcAllMastered
                                                 ? 'var(--success)'
@@ -668,7 +667,7 @@ export default function App() {
               </div>
             )
           ) : intents.length === 0 ? (
-            <div className="px-2.5 py-4 text-[14px] leading-relaxed sm:text-[12px]" style={{ color: 'var(--text-muted)' }}>
+            <div className="px-2.5 py-4 text-[length:var(--type-body)] leading-relaxed sm:text-[length:var(--type-caption)]" style={{ color: 'var(--text-muted)' }}>
               点亮场景后，带心理触发条件的表达会自动聚合于此。
             </div>
           ) : (
@@ -684,7 +683,7 @@ export default function App() {
                       selectIntent(g.category)
                       setMobileNavOpen(false)
                     }}
-                    className="flex w-full cursor-pointer items-center justify-between rounded-[var(--radius-md)] px-2.5 py-2.5 text-left text-[15px] transition-colors hover:bg-[var(--sidebar-hover)] sm:py-2 sm:text-[13px]"
+                    className="flex w-full cursor-pointer items-center justify-between rounded-[var(--radius-md)] px-2.5 py-2.5 text-left text-[length:var(--type-title)] transition-colors hover:bg-[var(--sidebar-hover)] sm:py-2 sm:text-[length:var(--type-control)]"
                     style={{
                       backgroundColor: active ? 'var(--sidebar-active)' : undefined,
                       color: active ? 'var(--accent-fg)' : 'var(--text-primary)',
@@ -693,7 +692,7 @@ export default function App() {
                   >
                     <span className="truncate">{g.category}</span>
                     <span
-                      className="shrink-0 pl-2 text-[11px] tabular-nums"
+                      className="shrink-0 pl-2 text-[length:var(--type-meta)] tabular-nums"
                       style={{ color: 'var(--text-muted)' }}
                     >
                       {g.masteredCount}/{g.totalCount}
@@ -713,7 +712,7 @@ export default function App() {
               setSettingsOpen(true)
               setMobileNavOpen(false)
             }}
-            className="flex w-full cursor-pointer items-center justify-between rounded-[var(--radius-md)] px-2.5 py-2.5 text-[15px] transition-colors hover:bg-[var(--sidebar-hover)] sm:py-2 sm:text-[13px]"
+            className="flex w-full cursor-pointer items-center justify-between rounded-[var(--radius-md)] px-2.5 py-2.5 text-[length:var(--type-title)] transition-colors hover:bg-[var(--sidebar-hover)] sm:py-2 sm:text-[length:var(--type-control)]"
             style={{ color: 'var(--text-secondary)' }}
           >
             <span className="inline-flex items-center gap-2">
@@ -832,7 +831,7 @@ export default function App() {
                 <button
                   type="button"
                   onClick={() => setMapDrawerOpen(true)}
-                  className="cursor-pointer py-1 text-[14px] transition-opacity hover:opacity-80 sm:py-0 sm:text-[12px]"
+                  className="cursor-pointer py-1 text-[length:var(--type-body)] transition-opacity hover:opacity-80 sm:py-0 sm:text-[length:var(--type-caption)]"
                   style={{ color: 'var(--accent-fg)' }}
                 >
                   参考地图
@@ -851,14 +850,14 @@ export default function App() {
                         className="pointer-events-none absolute inset-x-4 top-4 select-none space-y-2 sm:top-3.5 sm:space-y-1.5"
                       >
                         <div
-                          className="truncate pr-10 text-[15px] leading-relaxed sm:pr-9 sm:text-[14px]"
+                          className="truncate pr-10 text-[length:var(--type-title)] leading-relaxed sm:pr-9 sm:text-[length:var(--type-body)]"
                           style={{ color: 'var(--text-secondary)' }}
                         >
                           推荐场景：{recommendation.scenario.categoryName} / {recommendation.scenario.name}
                         </div>
                         {(settings?.showRecommendationReason ?? true) && (
                           <div
-                            className="line-clamp-2 text-[15px] leading-relaxed sm:text-[14px]"
+                            className="line-clamp-2 text-[length:var(--type-title)] leading-relaxed sm:text-[length:var(--type-body)]"
                             style={{ color: 'var(--text-muted)' }}
                           >
                             推荐理由：{recommendation.reason}
@@ -893,13 +892,13 @@ export default function App() {
                           : '输入想学的新场景主题（如：去健身房跟老外搭话、聊最近试用的 AI 工具）...'
                         : '输入一句想说的中文（如：跟同事说这事我下午再看看）或喜欢的英文台词...'
                     }
-                    className="w-full resize-none text-[15px] leading-relaxed sm:text-[14px]"
+                    className="w-full resize-none text-[length:var(--type-title)] leading-relaxed sm:text-[length:var(--type-body)]"
                   />
                 </div>
 
                 {homeMode === 'sentence' && homeSuggestion && (
                   <div
-                    className="mx-4 mb-2 space-y-3 rounded-[var(--radius-control)] border p-3.5 text-[14px]"
+                    className="mx-4 mb-2 space-y-3 rounded-[var(--radius-control)] border p-3.5 text-[length:var(--type-body)]"
                     style={{
                       borderColor: 'var(--border-subtle)',
                       backgroundColor: 'var(--bg-primary)',
@@ -907,7 +906,7 @@ export default function App() {
                   >
                     <div className="grid grid-cols-2 gap-2.5">
                       <label className="space-y-1">
-                        <span className="block text-[11px]" style={{ color: 'var(--text-muted)' }}>
+                        <span className="block text-[length:var(--type-meta)]" style={{ color: 'var(--text-muted)' }}>
                           大场景
                         </span>
                         <TextField
@@ -920,7 +919,7 @@ export default function App() {
                         />
                       </label>
                       <label className="space-y-1">
-                        <span className="block text-[11px]" style={{ color: 'var(--text-muted)' }}>
+                        <span className="block text-[length:var(--type-meta)]" style={{ color: 'var(--text-muted)' }}>
                           子场景
                         </span>
                         <TextField
@@ -933,10 +932,10 @@ export default function App() {
                         />
                       </label>
                     </div>
-                    <div className="text-[12px]" style={{ color: 'var(--text-secondary)' }}>
+                    <div className="text-[length:var(--type-caption)]" style={{ color: 'var(--text-secondary)' }}>
                       {homeSuggestion.draft.situation}
                     </div>
-                    <div className="text-[15px] font-medium">{homeSuggestion.draft.primaryText}</div>
+                    <div className="text-[length:var(--type-title)] font-medium">{homeSuggestion.draft.primaryText}</div>
                   </div>
                 )}
 
@@ -990,7 +989,7 @@ export default function App() {
                             : !homeInput.trim() && !recommendation)
                         }
                         onClick={handleHomeSubmit}
-                        className="h-10 gap-1.5 px-4 text-[14px] sm:h-8 sm:px-3 sm:text-[13px]"
+                        className="h-10 gap-1.5 px-4 text-[length:var(--type-body)] sm:h-8 sm:px-3 sm:text-[length:var(--type-control)]"
                       >
                         {homeGenerating && <LoadingIcon size={13} className="animate-spin" />}
                         <span>{homeMode === 'scenario' ? '生成场景表达' : '生成表达并归类'}</span>
@@ -1020,7 +1019,7 @@ export default function App() {
                           if (e.key === 'Enter') handleRenameActiveNode()
                           if (e.key === 'Escape') setRenamingNode(false)
                         }}
-                        className="h-8 max-w-[200px] px-2.5 text-[14px]"
+                        className="h-8 max-w-[200px] px-2.5 text-[length:var(--type-body)]"
                       />
                       <ActionButton variant="solid" tone="accent" onClick={handleRenameActiveNode}>
                         保存
@@ -1033,7 +1032,7 @@ export default function App() {
                     <>
                       <h1 className="truncate text-lg font-semibold">{activeScopeTitle}</h1>
                       <span
-                        className="shrink-0 text-[12px] tabular-nums"
+                        className="shrink-0 text-[length:var(--type-caption)] tabular-nums"
                         style={{ color: 'var(--text-muted)' }}
                       >
                         {visibleExpressions.length}
@@ -1074,7 +1073,7 @@ export default function App() {
                                     setRenameDraft(activeScopeTitle)
                                     setRenamingNode(true)
                                   }}
-                                  className="flex w-full cursor-pointer items-center rounded-[var(--radius-sm)] px-2.5 py-1.5 text-left text-[12.5px] transition-colors hover:bg-[var(--hover-overlay)]"
+                                  className="flex w-full cursor-pointer items-center rounded-[var(--radius-sm)] px-2.5 py-1.5 text-left text-[length:var(--type-control)] transition-colors hover:bg-[var(--hover-overlay)]"
                                   style={{ color: 'var(--text-primary)' }}
                                 >
                                   重命名场景
@@ -1089,7 +1088,7 @@ export default function App() {
                                         name: nodeMap.get(selectedNodeId)?.name ?? '',
                                       })
                                     }}
-                                    className="flex w-full cursor-pointer items-center rounded-[var(--radius-sm)] px-2.5 py-1.5 text-left text-[12.5px] transition-colors hover:bg-[var(--hover-overlay)]"
+                                    className="flex w-full cursor-pointer items-center rounded-[var(--radius-sm)] px-2.5 py-1.5 text-left text-[length:var(--type-control)] transition-colors hover:bg-[var(--hover-overlay)]"
                                     style={{ color: 'var(--text-primary)' }}
                                   >
                                     整理分类
@@ -1102,7 +1101,7 @@ export default function App() {
                                       setSceneMenuOpen(false)
                                       handleDeleteActiveNode()
                                     }}
-                                    className="flex w-full cursor-pointer items-center rounded-[var(--radius-sm)] px-2.5 py-1.5 text-left text-[12.5px] font-medium transition-colors hover:bg-[var(--hover-overlay)]"
+                                    className="flex w-full cursor-pointer items-center rounded-[var(--radius-sm)] px-2.5 py-1.5 text-left text-[length:var(--type-control)] font-medium transition-colors hover:bg-[var(--hover-overlay)]"
                                     style={{ color: 'var(--danger)' }}
                                   >
                                     确认删除？
@@ -1111,7 +1110,7 @@ export default function App() {
                                   <button
                                     type="button"
                                     onClick={() => setConfirmDeleteNode(true)}
-                                    className="flex w-full cursor-pointer items-center rounded-[var(--radius-sm)] px-2.5 py-1.5 text-left text-[12.5px] transition-colors hover:bg-[var(--hover-overlay)]"
+                                    className="flex w-full cursor-pointer items-center rounded-[var(--radius-sm)] px-2.5 py-1.5 text-left text-[length:var(--type-control)] transition-colors hover:bg-[var(--hover-overlay)]"
                                     style={{ color: 'var(--danger)' }}
                                   >
                                     删除场景
@@ -1240,7 +1239,7 @@ export default function App() {
                         },
                       })
                     }}
-                    className="flex w-full cursor-pointer items-center justify-center rounded-[var(--radius-card)] border border-dashed py-3 text-[13px] transition-colors hover:bg-[var(--hover-overlay)]"
+                    className="flex w-full cursor-pointer items-center justify-center rounded-[var(--radius-card)] border border-dashed py-3 text-[length:var(--type-control)] transition-colors hover:bg-[var(--hover-overlay)]"
                     style={{
                       borderColor: 'var(--border-subtle)',
                       color: 'var(--text-muted)',

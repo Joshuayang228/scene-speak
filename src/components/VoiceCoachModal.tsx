@@ -206,7 +206,7 @@ export function VoiceCoachModal({
           <button
             type="button"
             onClick={() => setShowHints((v) => !v)}
-            className="flex w-full cursor-pointer items-center justify-between text-[12.5px] transition-opacity hover:opacity-80"
+            className="flex w-full cursor-pointer items-center justify-between text-[length:var(--type-control)] transition-opacity hover:opacity-80"
             style={{ color: 'var(--text-muted)' }}
           >
             <span>卡壳了？看一眼本场景句子（{expressions.length}）</span>
@@ -218,7 +218,7 @@ export function VoiceCoachModal({
               {expressions.map((expr) => (
                 <div
                   key={expr.id}
-                  className="flex items-center justify-between gap-2 text-[12.5px] leading-snug"
+                  className="flex items-center justify-between gap-2 text-[length:var(--type-control)] leading-snug"
                 >
                   <div className="min-w-0 flex-1">
                     <div style={{ color: 'var(--text-muted)' }}>{expr.situation}</div>

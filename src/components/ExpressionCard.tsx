@@ -203,7 +203,7 @@ export function ExpressionCard({
       <div className="cursor-pointer px-5 py-4" onClick={handleCardClick}>
         <div className="flex items-start justify-between gap-3">
           <p
-            className="min-w-0 text-[13px] leading-relaxed"
+            className="min-w-0 text-[length:var(--type-control)] leading-relaxed"
             style={{ color: 'var(--text-secondary)' }}
           >
             {item.situation}
@@ -308,30 +308,30 @@ export function ExpressionCard({
           {editing ? (
             <div className="space-y-3" onClick={(e) => e.stopPropagation()}>
               <label className="block space-y-1">
-                <span className="block text-[11.5px]" style={{ color: 'var(--text-muted)' }}>
+                <span className="block text-[length:var(--type-caption)]" style={{ color: 'var(--text-muted)' }}>
                   情境
                 </span>
                 <TextField
                   appearance="outlined"
                   value={editSituation}
                   onChange={(e: ChangeEvent<HTMLInputElement>) => setEditSituation(e.target.value)}
-                  className="w-full px-3 py-1.5 text-[13.5px]"
+                  className="w-full px-3 py-1.5 text-[length:var(--type-body)]"
                 />
               </label>
               <label className="block space-y-1">
-                <span className="block text-[11.5px]" style={{ color: 'var(--text-muted)' }}>
+                <span className="block text-[length:var(--type-caption)]" style={{ color: 'var(--text-muted)' }}>
                   首选整句
                 </span>
                 <TextField
                   appearance="outlined"
                   value={editPrimaryText}
                   onChange={(e: ChangeEvent<HTMLInputElement>) => setEditPrimaryText(e.target.value)}
-                  className="w-full px-3 py-1.5 text-[14px]"
+                  className="w-full px-3 py-1.5 text-[length:var(--type-body)]"
                 />
               </label>
               {editVariants.length > 0 && (
                 <div className="space-y-2">
-                  <span className="block text-[11.5px]" style={{ color: 'var(--text-muted)' }}>
+                  <span className="block text-[length:var(--type-caption)]" style={{ color: 'var(--text-muted)' }}>
                     其他说法（清空即移除）
                   </span>
                   {editVariants.map((v, idx) => (
@@ -345,7 +345,7 @@ export function ExpressionCard({
                             list.map((it, i) => (i === idx ? { ...it, text: e.target.value } : it)),
                           )
                         }
-                        className="w-full px-2.5 py-1.5 text-[13px]"
+                        className="w-full px-2.5 py-1.5 text-[length:var(--type-control)]"
                       />
                       <TextField
                         appearance="outlined"
@@ -358,7 +358,7 @@ export function ExpressionCard({
                             ),
                           )
                         }
-                        className="w-full px-2.5 py-1.5 text-[13px]"
+                        className="w-full px-2.5 py-1.5 text-[length:var(--type-control)]"
                       />
                     </div>
                   ))}
@@ -371,7 +371,7 @@ export function ExpressionCard({
                     onClick={() =>
                       setEditVariants((list) => [...list, { text: '', toneHint: '' }])
                     }
-                    className="cursor-pointer text-[12px] transition-opacity hover:opacity-80"
+                    className="cursor-pointer text-[length:var(--type-caption)] transition-opacity hover:opacity-80"
                     style={{ color: 'var(--accent-fg)' }}
                   >
                     + 加一条备选说法
@@ -397,15 +397,15 @@ export function ExpressionCard({
           ) : (
             <>
           {sourceScenarioLabel && (
-            <div className="text-[12px]" style={{ color: 'var(--text-muted)' }}>
+            <div className="text-[length:var(--type-caption)]" style={{ color: 'var(--text-muted)' }}>
               来源场景 · {sourceScenarioLabel}
             </div>
           )}
 
           {hasLogicDetail ? (
-            <div className="space-y-2 text-[13px] leading-relaxed">
+            <div className="space-y-2 text-[length:var(--type-control)] leading-relaxed">
               <div
-                className="text-[12px] font-medium"
+                className="text-[length:var(--type-caption)] font-medium"
                 style={{
                   color: diffLogicItems.length > 0 ? 'var(--accent-fg)' : 'var(--text-muted)',
                 }}
@@ -417,7 +417,7 @@ export function ExpressionCard({
 
               {forwardChunks.length > 0 && (
                 <div
-                  className="text-[14px] leading-relaxed"
+                  className="text-[length:var(--type-body)] leading-relaxed"
                   style={{ color: 'var(--text-primary)' }}
                 >
                   {forwardChunks.map((fc, idx) => (
@@ -426,7 +426,7 @@ export function ExpressionCard({
                       {idx < forwardChunks.length - 1 && (
                         <span
                           aria-hidden="true"
-                          className="mx-2 select-none text-[12px]"
+                          className="mx-2 select-none text-[length:var(--type-caption)]"
                           style={{ color: 'var(--text-muted)', opacity: 0.55 }}
                         >
                           /
@@ -445,7 +445,7 @@ export function ExpressionCard({
                 type="button"
                 disabled={explaining}
                 onClick={handleExplain}
-                className="inline-flex cursor-pointer items-center gap-1.5 text-[12.5px] transition-opacity hover:opacity-80 disabled:opacity-50"
+                className="inline-flex cursor-pointer items-center gap-1.5 text-[length:var(--type-control)] transition-opacity hover:opacity-80 disabled:opacity-50"
                 style={{ color: 'var(--accent-fg)' }}
               >
                 {explaining && <LoadingIcon size={13} className="animate-spin" />}
@@ -456,7 +456,7 @@ export function ExpressionCard({
 
           {item.variants.length > 0 && (
             <div className="space-y-2.5">
-              <div className="text-[11.5px] font-medium" style={{ color: 'var(--text-muted)' }}>
+              <div className="text-[length:var(--type-caption)] font-medium" style={{ color: 'var(--text-muted)' }}>
                 其他说法
               </div>
               <div className="space-y-2.5">
@@ -464,13 +464,13 @@ export function ExpressionCard({
                   <div key={v.id} className="flex items-center justify-between gap-3">
                     <div className="min-w-0 flex-1 space-y-0.5">
                       <div
-                        className="text-[14px] leading-snug"
+                        className="text-[length:var(--type-body)] leading-snug"
                         style={{ color: 'var(--text-primary)' }}
                       >
                         {v.text}
                       </div>
                       {v.toneHint && (
-                        <div className="text-[12px]" style={{ color: 'var(--text-muted)' }}>
+                        <div className="text-[length:var(--type-caption)]" style={{ color: 'var(--text-muted)' }}>
                           {v.toneHint}
                         </div>
                       )}
@@ -492,7 +492,7 @@ export function ExpressionCard({
                       <button
                         type="button"
                         onClick={() => handlePromoteVariant(v.id)}
-                        className="cursor-pointer text-[12px] transition-opacity hover:opacity-80"
+                        className="cursor-pointer text-[length:var(--type-caption)] transition-opacity hover:opacity-80"
                         style={{ color: 'var(--text-muted)' }}
                       >
                         设首选
@@ -510,7 +510,7 @@ export function ExpressionCard({
               <button
                 type="button"
                 onClick={() => setAskOpen(true)}
-                className="cursor-pointer text-[12px] transition-opacity hover:opacity-80"
+                className="cursor-pointer text-[length:var(--type-caption)] transition-opacity hover:opacity-80"
                 style={{ color: 'var(--text-muted)' }}
               >
                 问一句
@@ -528,14 +528,14 @@ export function ExpressionCard({
                     }}
                     placeholder="查生词或追问用法，如：为啥用 go"
                     aria-label="追问生词或用法"
-                    className="h-8 flex-1 px-2.5 text-[13px]"
+                    className="h-8 flex-1 px-2.5 text-[length:var(--type-control)]"
                   />
                   <ActionButton
                     variant="solid"
                     tone="accent"
                     disabled={asking || !askInput.trim()}
                     onClick={() => void handleAskSubmit()}
-                    className="h-8 shrink-0 gap-1 px-3 text-[12px]"
+                    className="h-8 shrink-0 gap-1 px-3 text-[length:var(--type-caption)]"
                   >
                     {asking && <LoadingIcon size={12} className="animate-spin" />}
                     <span>{asking ? '思考中' : '问'}</span>
@@ -546,14 +546,14 @@ export function ExpressionCard({
                       setAskOpen(false)
                       setAskAnswer(null)
                     }}
-                    className="h-8 shrink-0 px-2 text-[12px]"
+                    className="h-8 shrink-0 px-2 text-[length:var(--type-caption)]"
                   >
                     收起
                   </ActionButton>
                 </div>
                 {askAnswer && (
                   <p
-                    className="text-[13px] leading-relaxed"
+                    className="text-[length:var(--type-control)] leading-relaxed"
                     style={{ color: 'var(--text-secondary)' }}
                   >
                     {askAnswer}

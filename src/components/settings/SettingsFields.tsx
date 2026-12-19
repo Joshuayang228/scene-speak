@@ -35,7 +35,7 @@ export function SettingGroup({
   return (
     <div className="space-y-2">
       <div className="flex items-center justify-between gap-3 px-0.5">
-        <h3 className="text-[12px] font-medium" style={{ color: 'var(--text-muted)' }}>
+        <h3 className="text-[length:var(--type-caption)] font-medium" style={{ color: 'var(--text-muted)' }}>
           {title}
         </h3>
         {action && <div className="shrink-0">{action}</div>}
@@ -57,11 +57,11 @@ export function SettingRow({
   return (
     <div className="flex flex-wrap items-center justify-between gap-3">
       <div className="min-w-0">
-        <div className="text-[13px] font-medium" style={{ color: 'var(--text-primary)' }}>
+        <div className="text-[length:var(--type-control)] font-medium" style={{ color: 'var(--text-primary)' }}>
           {label}
         </div>
         {description && (
-          <p className="mt-0.5 text-[11.5px]" style={{ color: 'var(--text-muted)' }}>
+          <p className="mt-0.5 text-[length:var(--type-caption)]" style={{ color: 'var(--text-muted)' }}>
             {description}
           </p>
         )}
