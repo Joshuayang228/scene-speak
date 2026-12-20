@@ -10,7 +10,7 @@ import {
 } from 'mrcap-llm'
 import type { ZodType } from 'zod'
 import type { ResolvedLLMConfig } from './config-factory.js'
-import { appendUsage } from '../services/usage-ledger.js'
+import { observeUsage } from '../services/usage-ledger.js'
 
 /**
  * 业务层 LLM 薄适配（底层完全委托给中台包 `mrcap-llm`）。
@@ -28,6 +28,8 @@ export interface ChatCompleteOptions {
   config: ResolvedLLMConfig
   messages: LLMMessage[]
   temperature?: number
+  caller: string
+  dataDir: string
   jsonMode?: boolean
 }
 
@@ -54,7 +56,8 @@ export async function chatComplete(options: ChatCompleteOptions): Promise<string
       messages,
       temperature,
       timeoutMs: config.timeoutMs,
-      onUsage: (report) => { void appendUsage(report) },
+      caller: options.caller,
+      onUsage: observeUsage(options.dataDir),
       ...(jsonMode ? { responseFormat: { type: 'json_object' as const } } : {}),
     })
   } catch (err) {
@@ -74,7 +77,8 @@ export async function chatCompleteJson<T>(
       messages,
       temperature,
       timeoutMs: config.timeoutMs,
-      onUsage: (report) => { void appendUsage(report) },
+      caller: options.caller,
+      onUsage: observeUsage(options.dataDir),
       schema,
       normalize,
       repairAttempts: 1,

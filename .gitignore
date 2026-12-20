@@ -8,3 +8,5 @@ data/tree.*.json
 data/audio/
 *.log
 .DS_Store
+
+data/usage.json*

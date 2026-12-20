@@ -43,3 +43,8 @@
 - 修复 Windows 中文路径下 `server/index.ts` `isDirectRun` 误判导致 3001 端口未启动的问题
 - 修复 DeepSeek 流式 WAV 头部 `0xFFFFFFFF` 占位长度导致浏览器静音的问题，并补齐单元测试与 `docs/pitfalls.md`
 - 增加 5+1 逻辑标签归一化容错（`normalizeLogicTag`），修复模型偶发漏逗号触发校验失败的问题
+
+
+### 2026-12-20 · 模型用量
+
+设置中可以按日期、功能和模型查看最近的用量，选择单个模型后可设置估算单价。

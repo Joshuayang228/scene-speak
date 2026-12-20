@@ -90,6 +90,8 @@ Strict conversation rules:
 
   const reply = await chatComplete({
     config,
+    dataDir,
+    caller: '陪练回复',
     messages,
     temperature: 0.7,
   })
@@ -130,6 +132,8 @@ export async function summarizeCoachSession(
   return chatCompleteJson(
     {
       config,
+      dataDir,
+      caller: '陪练复盘',
       temperature: 0.3,
       messages: [
         {

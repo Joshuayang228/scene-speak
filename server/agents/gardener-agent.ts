@@ -210,6 +210,8 @@ export async function generateScenarioExpressions(
   const result = await chatCompleteJson(
     {
       config,
+      dataDir,
+      caller: '场景生成',
       temperature: 0.5,
       messages: [
         { role: 'system', content: buildGardenerStyleRules(settings.targetLanguage) },
@@ -253,6 +255,8 @@ export async function captureThought(
   return chatCompleteJson(
     {
       config,
+      dataDir,
+      caller: '记一句',
       temperature: 0.4,
       messages: [
         { role: 'system', content: buildGardenerStyleRules(settings.targetLanguage) },
@@ -332,6 +336,8 @@ export async function suggestRefactorPlan(
   return chatCompleteJson(
     {
       config,
+      dataDir,
+      caller: '目录整理',
       temperature: 0.3,
       messages: [
         {
@@ -384,6 +390,8 @@ export async function explainExpressionStructure(
   const raw = await chatCompleteJson(
     {
       config,
+      dataDir,
+      caller: '表达拆解',
       temperature: 0.3,
       messages: [
         {
@@ -431,6 +439,8 @@ export async function askExpressionQuestion(
   const langMeta = TARGET_LANGUAGE_META[settings.targetLanguage]
   return chatComplete({
     config,
+    dataDir,
+    caller: '卡片答疑',
     temperature: 0.4,
     messages: [
       {

@@ -36,7 +36,7 @@ import {
   updateExpressionMastery,
   updateExpressionStructure,
 } from '../services/tree-service.js'
-import { summarizeUsage } from '../services/usage-ledger.js'
+import { readUsage, summarizeUsage } from '../services/usage-ledger.js'
 import { synthesizeSpeech } from '../services/tts-service.js'
 import {
   DEFAULT_DATA_DIR,
@@ -63,6 +63,14 @@ function sendFriendlyError(res: Response, err: unknown, fallbackStatus = 400): v
 
 export function createApiRouter(dataDir: string = DEFAULT_DATA_DIR): express.Router {
   const router = express.Router()
+
+  router.get('/usage/records', async (_req: Request, res: Response) => {
+    try {
+      res.set('Cache-Control', 'no-store').json(await readUsage(dataDir))
+    } catch {
+      res.status(500).json({ error: '用量读取失败，请检查本地账本' })
+    }
+  })
 
   router.get('/usage/summary', async (_req: Request, res: Response) => {
     try { res.json(await summarizeUsage(dataDir)) } catch (err) { sendFriendlyError(res, err, 500) }

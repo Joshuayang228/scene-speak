@@ -82,6 +82,8 @@ export async function recommendNextScenario(
     const pick = await chatCompleteJson(
       {
         config,
+        dataDir,
+        caller: '首页推荐',
         temperature: 0.3,
         messages: [
           {

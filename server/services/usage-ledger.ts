@@ -1,22 +1,80 @@
-import fs from 'node:fs/promises'
-import path from 'node:path'
+import { readFile } from 'node:fs/promises'
+import { resolve } from 'node:path'
 import type { LLMUsageReport } from 'mrcap-llm'
-import { atomicWriteJson, DEFAULT_DATA_DIR } from '../storage/json-store.js'
+import { z } from 'zod'
+import { DEFAULT_DATA_DIR, atomicWriteJson as writeJsonAtomic } from '../storage/json-store.js'
 
-export interface UsageRecord extends LLMUsageReport { timestamp: string }
-export interface UsageSummary { from: string; to: string; requests: number; successes: number; failures: number; promptTokens: number; completionTokens: number; cacheTokens: number; recent: UsageRecord[] }
+const count = z.number().int().nonnegative()
+// 白名单同时约束写盘和历史文件回读，避免透传调用方额外附带的上下文。
+const record = z.object({
+  timestamp: z.iso.datetime(),
+  provider: z.string(),
+  model: z.string(),
+  caller: z.string().default('未分类'),
+  durationMs: count,
+  firstTokenMs: count.optional(),
+  ok: z.boolean(),
+  errorCode: z.string().optional(),
+  failoverUsed: z.boolean(),
+  usage: z.object({
+    promptTokens: count,
+    completionTokens: count,
+    cacheReadTokens: count.optional(),
+    cacheCreationTokens: count.optional(),
+  }).nullable(),
+})
+export type UsageRecord = z.infer<typeof record>
+const queues = new Map<string, Promise<void>>()
 
-const filePath = (dataDir = DEFAULT_DATA_DIR) => path.join(dataDir, 'usage.json')
-export async function readUsage(dataDir = DEFAULT_DATA_DIR): Promise<UsageRecord[]> {
-  try { const raw = JSON.parse(await fs.readFile(filePath(dataDir), 'utf8')); return Array.isArray(raw) ? raw : [] } catch (err) { if ((err as NodeJS.ErrnoException).code === 'ENOENT') return []; throw err }
+async function load(file: string) {
+  try {
+    return record.array().parse(JSON.parse(await readFile(file, 'utf8')))
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code === 'ENOENT') return []
+    throw error
+  }
 }
-export async function appendUsage(report: LLMUsageReport, dataDir = DEFAULT_DATA_DIR): Promise<void> {
-  const records = await readUsage(dataDir)
-  records.push({ ...report, timestamp: new Date().toISOString() })
-  await atomicWriteJson(filePath(dataDir), records.slice(-2000))
+
+// 原子替换不能防止两个请求读到同一旧版本。单进程内按文件串行，失败不阻塞后续请求。
+export function appendUsage(report: LLMUsageReport, dir = DEFAULT_DATA_DIR) {
+  const file = resolve(dir, 'usage.json')
+  const timestamp = new Date().toISOString()
+  const tail: Promise<void> = (queues.get(file) ?? Promise.resolve()).catch(() => {}).then(async () => {
+    const records = await load(file)
+    records.push(record.parse({ ...report, timestamp }))
+    await writeJsonAtomic(file, records.slice(-2000))
+  }).finally(() => {
+    if (queues.get(file) === tail) queues.delete(file)
+  })
+  queues.set(file, tail)
+  return tail
 }
-export async function summarizeUsage(dataDir = DEFAULT_DATA_DIR): Promise<UsageSummary> {
-  const now = new Date(); const fromDate = new Date(now); fromDate.setHours(0, 0, 0, 0)
-  const records = (await readUsage(dataDir)).filter(r => r.timestamp >= fromDate.toISOString())
-  return { from: fromDate.toISOString(), to: now.toISOString(), requests: records.length, successes: records.filter(r => r.ok).length, failures: records.filter(r => !r.ok).length, promptTokens: records.reduce((n, r) => n + (r.usage?.promptTokens ?? 0), 0), completionTokens: records.reduce((n, r) => n + (r.usage?.completionTokens ?? 0), 0), cacheTokens: records.reduce((n, r) => n + (r.usage?.cacheReadTokens ?? 0) + (r.usage?.cacheCreationTokens ?? 0), 0), recent: records.slice(-8).reverse() }
+
+export function observeUsage(dir: string) {
+  return (report: LLMUsageReport) => appendUsage(report, dir).catch(() => {
+    console.warn('本地用量写入失败，请检查账本格式和目录权限')
+  })
+}
+
+export async function readUsage(dir = DEFAULT_DATA_DIR) {
+  const file = resolve(dir, 'usage.json')
+  await queues.get(file)
+  return load(file)
+}
+
+export async function summarizeUsage(dir = DEFAULT_DATA_DIR) {
+  const records = await readUsage(dir)
+  const now = new Date()
+  const start = new Date(now)
+  start.setHours(0, 0, 0, 0)
+  const today = records.filter(row => new Date(row.timestamp) >= start && new Date(row.timestamp) <= now)
+  const successes = today.filter(r => r.ok).length
+  return {
+    from: start.toISOString(), to: now.toISOString(),
+    requests: today.length, successes, failures: today.length - successes,
+    promptTokens: today.reduce((n, r) => n + (r.usage?.promptTokens ?? 0), 0),
+    completionTokens: today.reduce((n, r) => n + (r.usage?.completionTokens ?? 0), 0),
+    cacheTokens: today.reduce((n, r) => n + (r.usage?.cacheReadTokens ?? 0) + (r.usage?.cacheCreationTokens ?? 0), 0),
+    recent: today.slice(-8).reverse(),
+  }
 }
