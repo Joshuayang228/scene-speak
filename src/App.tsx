@@ -964,7 +964,7 @@ export default function App() {
                         className="gap-1.5"
                       >
                         {homeSaving && <LoadingIcon size={13} className="animate-spin" />}
-                        <span>收入场景</span>
+                        <span>纳入场景</span>
                       </ActionButton>
                     </>
                   ) : (
