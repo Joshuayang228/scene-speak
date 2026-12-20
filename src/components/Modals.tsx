@@ -1321,40 +1321,77 @@ export function SettingsModal({ onClose }: { onClose: () => void }) {
             )}
           </SettingCard>
         </SettingGroup>
+
+        {/* 关于 SceneSpeak：版本号、手动检查更新与开源主页 */}
+        <SettingGroup title="关于 SceneSpeak">
+          <SettingCard>
+            <div className="space-y-3.5">
+              <SettingRow label="当前版本">
+                <div className="flex items-center gap-2.5">
+                  <span
+                    className="text-[length:var(--type-caption)] tabular-nums"
+                    style={{ color: 'var(--text-muted)' }}
+                  >
+                    v{APP_VERSION}
+                  </span>
+                  <ActionButton
+                    disabled={checkingUpdate}
+                    onClick={handleManualCheckUpdate}
+                    className="gap-1.5"
+                  >
+                    {checkingUpdate && <Loader2 size={12} className="animate-spin" />}
+                    <span>{checkingUpdate ? '检查中...' : '检查更新'}</span>
+                  </ActionButton>
+                </div>
+              </SettingRow>
+
+              <div className="border-t pt-3.5" style={{ borderColor: 'var(--border-subtle)' }}>
+                <SettingRow label="项目主页">
+                  <div className="flex items-center gap-3 text-[length:var(--type-caption)]">
+                    <a
+                      href="https://aithoughts.cn/projects/scene-speak.html"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="transition-opacity hover:opacity-80"
+                      style={{ color: 'var(--accent-fg)' }}
+                    >
+                      官网 ↗
+                    </a>
+                    <a
+                      href="https://github.com/Joshuayang228/scene-speak"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="transition-opacity hover:opacity-80"
+                      style={{ color: 'var(--accent-fg)' }}
+                    >
+                      GitHub ↗
+                    </a>
+                  </div>
+                </SettingRow>
+              </div>
+            </div>
+          </SettingCard>
+        </SettingGroup>
       </div>
 
       <div
-        className="flex items-center justify-between gap-2 border-t px-5 py-3.5"
+        className="flex items-center justify-end gap-2 border-t px-5 py-3.5"
         style={{ borderColor: 'var(--border-subtle)' }}
       >
-        <div className="flex items-center gap-2 text-[length:var(--type-caption)]" style={{ color: 'var(--text-muted)' }}>
-          <span className="tabular-nums">v{APP_VERSION}</span>
-          <button
-            type="button"
-            disabled={checkingUpdate}
-            onClick={handleManualCheckUpdate}
-            className="cursor-pointer transition-opacity hover:opacity-80 disabled:opacity-50"
-            style={{ color: 'var(--accent-fg)' }}
-          >
-            {checkingUpdate ? '检查中...' : '检查更新'}
-          </button>
-        </div>
-        <div className="flex items-center gap-2">
-          <ActionButton variant="plain" size="md" onClick={onClose}>
-            取消
-          </ActionButton>
-          <ActionButton
-            variant="solid"
-            tone="accent"
-            size="md"
-            disabled={saving}
-            onClick={handleSave}
-            className="gap-1.5"
-          >
-            {saving && <Loader2 size={13} className="animate-spin" />}
-            <span>保存</span>
-          </ActionButton>
-        </div>
+        <ActionButton variant="plain" size="md" onClick={onClose}>
+          取消
+        </ActionButton>
+        <ActionButton
+          variant="solid"
+          tone="accent"
+          size="md"
+          disabled={saving}
+          onClick={handleSave}
+          className="gap-1.5"
+        >
+          {saving && <Loader2 size={13} className="animate-spin" />}
+          <span>保存</span>
+        </ActionButton>
       </div>
     </ModalShell>
   )
