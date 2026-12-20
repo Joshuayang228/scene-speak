@@ -36,6 +36,7 @@ import {
   updateExpressionMastery,
   updateExpressionStructure,
 } from '../services/tree-service.js'
+import { summarizeUsage } from '../services/usage-ledger.js'
 import { synthesizeSpeech } from '../services/tts-service.js'
 import {
   DEFAULT_DATA_DIR,
@@ -62,6 +63,10 @@ function sendFriendlyError(res: Response, err: unknown, fallbackStatus = 400): v
 
 export function createApiRouter(dataDir: string = DEFAULT_DATA_DIR): express.Router {
   const router = express.Router()
+
+  router.get('/usage/summary', async (_req: Request, res: Response) => {
+    try { res.json(await summarizeUsage(dataDir)) } catch (err) { sendFriendlyError(res, err, 500) }
+  })
 
   // ===== 树与双视角投影（纯确定性） =====
   router.get('/tree', async (_req: Request, res: Response) => {

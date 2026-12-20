@@ -691,6 +691,7 @@ export function SettingsModal({ onClose }: { onClose: () => void }) {
   )
   const [showVoiceAdvanced, setShowVoiceAdvanced] = useState(false)
   const [showMethodology, setShowMethodology] = useState(false)
+  const [usageSummary, setUsageSummary] = useState<{ requests: number; successes: number; failures: number; promptTokens: number; completionTokens: number; cacheTokens: number } | null>(null)
 
   useEffect(() => {
     setForm(settings)
@@ -701,6 +702,10 @@ export function SettingsModal({ onClose }: { onClose: () => void }) {
       setShowVoiceAdvanced(true)
     }
   }, [settings])
+
+  useEffect(() => {
+    fetch('/api/usage/summary').then((res) => res.ok ? res.json() : null).then(setUsageSummary).catch(() => setUsageSummary(null))
+  }, [])
 
   if (!form) return null
 
@@ -1248,6 +1253,18 @@ export function SettingsModal({ onClose }: { onClose: () => void }) {
           </SettingCard>
         </SettingGroup>
 
+        <SettingGroup title="模型用量（今日）">
+          <SettingCard>
+            {usageSummary ? (
+              <div className="grid grid-cols-3 gap-3 text-center text-[length:var(--type-caption)]">
+                <div><div className="text-lg font-semibold">{usageSummary.requests}</div><div style={{ color: 'var(--text-muted)' }}>调用</div></div>
+                <div><div className="text-lg font-semibold">{(usageSummary.promptTokens + usageSummary.completionTokens).toLocaleString()}</div><div style={{ color: 'var(--text-muted)' }}>Token</div></div>
+                <div><div className="text-lg font-semibold">{usageSummary.failures}</div><div style={{ color: 'var(--text-muted)' }}>失败</div></div>
+              </div>
+            ) : <div className="text-[length:var(--type-caption)]" style={{ color: 'var(--text-muted)' }}>暂无用量记录</div>}
+            <div className="mt-2 text-[length:var(--type-caption)]" style={{ color: 'var(--text-muted)' }}>仅保存在本机，不记录提示词或 API Key。费用估算将在配置单价后提供。</div>
+          </SettingCard>
+        </SettingGroup>
         {/* 学习体系与科学依据（默认折叠，单一事实源直读 CEFR 与英汉对比语言学常量） */}
         <SettingGroup title="学习体系与科学依据">
           <SettingCard noPadding>
