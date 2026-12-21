@@ -1,6 +1,6 @@
 import fs from 'node:fs/promises'
 import path from 'node:path'
-import { randomUUID } from 'node:crypto'
+import { writeJsonAtomic as atomicWriteJson } from 'mrcap-data'
 import {
   AppSettingsSchema,
   ScenarioMapSchema,
@@ -30,13 +30,8 @@ export function resolveSafeDataPath(baseDir: string, ...segments: string[]): str
   return target
 }
 
-export async function atomicWriteJson(filePath: string, data: unknown): Promise<void> {
-  const dir = path.dirname(filePath)
-  await fs.mkdir(dir, { recursive: true })
-  const tmpPath = `${filePath}.${randomUUID()}.tmp`
-  await fs.writeFile(tmpPath, JSON.stringify(data, null, 2), 'utf-8')
-  await fs.rename(tmpPath, filePath)
-}
+// 复用原子写盘，语言锁、Schema 和旧调用入口保留在应用层。
+export { atomicWriteJson }
 
 export function createEmptyTreeData(): TreeStoreData {
   return {
