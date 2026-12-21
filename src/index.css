@@ -36,7 +36,7 @@ svg.lucide {
   }
   .scene-submit { min-height: 2rem; font-size: var(--type-control); }
 }
-.scene-preferences .foundation-action-button { font-size: var(--type-meta); }
+:is(.scene-actions, .scene-preferences) .foundation-action-button { font-size: var(--type-meta); }
 .scene-preferences .foundation-select-field {
   min-height: 2rem;
   font-size: var(--type-caption);
@@ -45,12 +45,19 @@ svg.lucide {
   .scene-preferences .foundation-text-field-outlined { font-size: var(--type-caption); }
 }
 @media (pointer: coarse) {
-  .scene-preferences .foundation-action-button { min-height: 1.75rem; }
-  .scene-preferences .foundation-action-button.min-h-8 { min-height: 2rem; }
+  :is(.scene-actions, .scene-preferences) .foundation-action-button { min-height: 1.75rem; }
+  :is(.scene-actions, .scene-preferences) .foundation-action-button.min-h-8 { min-height: 2rem; }
+  .scene-actions .foundation-action-button,
   .scene-mode > button, .scene-submit,
   .scene-preferences :is(.foundation-action-button, .foundation-select-field, label:has(input[type="file"])) {
     position: relative;
   }
+  /* 重命名动作和听练按钮上下相邻。把下排热区偏向卡片前的留白，换行时也不重叠。 */
+  .scene-listening { row-gap: max(.5rem, calc(var(--mobile-touch) - 2rem)); }
+  .scene-toolbar .scene-listening .foundation-action-button::after {
+    top: calc(50% + 6px);
+  }
+  .scene-actions .foundation-action-button::after,
   .scene-mode > button::after, .scene-submit::after,
   .scene-preferences :is(.foundation-action-button, .foundation-select-field, label:has(input[type="file"]))::after {
     content: "";
@@ -60,4 +67,20 @@ svg.lucide {
     transform: translateY(-50%);
     height: var(--mobile-touch);
   }
+}
+
+/* 表达卡片沿用手调字号比例，随全局字号缩放。触屏编辑框保留库的 16px 下限。 */
+.scene-caption { font-size: calc(1rem * 11.5 / 15); }
+.scene-menu > button { font-size: calc(1rem * 12.5 / 15); }
+@media (pointer: fine) {
+  .scene-toolbar .foundation-text-field,
+  .scene-edit-input { font-size: var(--type-body); }
+  .scene-variant-input { font-size: var(--type-control); }
+}
+
+/* 三行编辑框按 rows 自然增长。触屏使用较大输入字号时保留完整三行。 */
+.scene-actions textarea.foundation-text-field-outlined {
+  min-height: var(--mobile-touch);
+  line-height: 1.5;
+  padding-block: .55rem;
 }

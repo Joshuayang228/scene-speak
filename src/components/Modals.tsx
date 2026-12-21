@@ -195,7 +195,7 @@ export function LightUpScenarioModal({
       onClose={onClose}
       ariaLabel={single ? `点亮场景 ${single.name}` : `批量点亮 ${scenarios.length} 个场景`}
       closeOnBackdrop={false}
-      panelClassName="flex max-h-[85vh] max-w-xl flex-col overflow-hidden"
+      panelClassName="scene-actions flex max-h-[85vh] max-w-xl flex-col overflow-hidden"
     >
       <div
         className="flex items-center justify-between border-b px-5 py-4"
@@ -406,7 +406,7 @@ export function CaptureModal({
       onClose={onClose}
       ariaLabel="记一条表达"
       closeOnBackdrop={false}
-      panelClassName="flex max-h-[85vh] max-w-lg flex-col overflow-hidden"
+      panelClassName="scene-actions flex max-h-[85vh] max-w-lg flex-col overflow-hidden"
     >
       <div
         className="flex items-center justify-between border-b px-5 py-4"
@@ -570,7 +570,7 @@ export function RefactorModal({
       onClose={onClose}
       ariaLabel={`整理分类 ${nodeName}`}
       closeOnBackdrop={false}
-      panelClassName="flex max-h-[85vh] max-w-lg flex-col overflow-hidden"
+      panelClassName="scene-actions flex max-h-[85vh] max-w-lg flex-col overflow-hidden"
     >
       <div
         className="flex items-center justify-between border-b px-5 py-4"

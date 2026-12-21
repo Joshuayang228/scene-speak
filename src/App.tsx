@@ -1003,7 +1003,7 @@ export default function App() {
         ) : (
           /* ================= 视野 B：场景 / 意图详情页（固定顶部 + 独立滚动卡片区） ================= */
           <div className="flex min-h-0 flex-1 flex-col">
-            <div className="shrink-0 px-4 pt-2 pb-4 sm:px-10 sm:pt-9 sm:pb-5">
+            <div className="scene-actions scene-toolbar shrink-0 px-4 pt-2 pb-4 sm:px-10 sm:pt-9 sm:pb-5">
               <div className="mx-auto max-w-3xl space-y-3">
               {/* 标题行：左标题 + 数量 + 场景重命名/删除 + 按需整理入口，右唯一主动作「语音对练」 */}
               <div className="flex items-center justify-between gap-3">
@@ -1020,10 +1020,10 @@ export default function App() {
                         }}
                         className="h-8 max-w-[200px] px-2.5 text-[length:var(--type-body)]"
                       />
-                      <ActionButton variant="solid" tone="accent" onClick={handleRenameActiveNode}>
+                      <ActionButton size="sm" variant="solid" tone="accent" onClick={handleRenameActiveNode}>
                         保存
                       </ActionButton>
-                      <ActionButton variant="plain" onClick={() => setRenamingNode(false)}>
+                      <ActionButton size="sm" variant="plain" onClick={() => setRenamingNode(false)}>
                         取消
                       </ActionButton>
                     </div>
@@ -1062,7 +1062,7 @@ export default function App() {
                               />
                               <PopoverSurface
                                 open
-                                className="absolute left-0 top-8 min-w-[132px] p-1"
+                                className="scene-menu absolute left-0 top-8 min-w-[132px] p-1"
                                 style={{ zIndex: 'calc(var(--z-popover) + 1)' }}
                               >
                                 <button
@@ -1140,7 +1140,7 @@ export default function App() {
 
               {/* 单行轻听练栏：高频 4 件（连播 / 循环倍速 / 盲听 / 仅看待巩固） */}
               {(visibleExpressions.length > 0 || onlyLearning) && (
-                <div className="flex flex-wrap items-center gap-2">
+                <div className="scene-listening flex flex-wrap items-center gap-2">
                   <ActionButton
                     size="md"
                     variant={playlistActive ? 'solid' : 'default'}
