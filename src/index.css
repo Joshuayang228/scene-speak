@@ -71,7 +71,7 @@ svg.lucide {
 
 /* 表达卡片沿用手调字号比例，随全局字号缩放。触屏编辑框保留库的 16px 下限。 */
 .scene-caption { font-size: calc(1rem * 11.5 / 15); }
-.scene-menu > button { font-size: calc(1rem * 12.5 / 15); }
+.scene-menu > button, .scene-hint { font-size: calc(1rem * 12.5 / 15); }
 @media (pointer: fine) {
   .scene-toolbar .foundation-text-field,
   .scene-edit-input { font-size: var(--type-body); }

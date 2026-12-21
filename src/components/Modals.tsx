@@ -1433,7 +1433,7 @@ export function ScenarioMapDrawer({
       open
       onClose={onClose}
       ariaLabel="参考地图"
-      panelClassName="flex max-h-[88vh] w-full max-w-4xl flex-col overflow-hidden"
+      panelClassName="scene-actions flex max-h-[88vh] w-full max-w-4xl flex-col overflow-hidden"
     >
       <div
         className="flex items-center justify-between border-b px-6 py-4"

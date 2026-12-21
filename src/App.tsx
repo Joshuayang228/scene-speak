@@ -1191,6 +1191,7 @@ export default function App() {
               </div>
             ) : visibleExpressions.length === 0 ? (
               <EmptyState
+                className="scene-actions"
                 title="当前场景暂无表达"
                 description="可以回到首页点亮新场景，或随手记一条表达。"
                 action={
