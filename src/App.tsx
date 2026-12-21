@@ -815,7 +815,7 @@ export default function App() {
             <div className="space-y-3 sm:space-y-2.5">
               <div className="flex items-center justify-between px-0.5">
                 <SegmentedControl
-                  ariaLabel="输入模式"
+                  ariaLabel="输入模式" className="scene-mode"
                   value={homeMode}
                   onChange={(v) => {
                     setHomeMode(v as 'scenario' | 'sentence')
@@ -988,7 +988,7 @@ export default function App() {
                             : !homeInput.trim() && !recommendation)
                         }
                         onClick={handleHomeSubmit}
-                        className="h-10 gap-1.5 px-4 text-[length:var(--type-body)] sm:h-8 sm:px-3 sm:text-[length:var(--type-control)]"
+                        className="scene-submit h-10 gap-1.5 px-4 sm:h-8 sm:px-3"
                       >
                         {homeGenerating && <LoadingIcon size={13} className="animate-spin" />}
                         <span>{homeMode === 'scenario' ? '生成场景表达' : '生成表达并归类'}</span>

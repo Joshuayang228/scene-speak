@@ -850,7 +850,7 @@ export function SettingsModal({ onClose }: { onClose: () => void }) {
       onClose={onClose}
       ariaLabel="本地接口与外观设置"
       closeOnBackdrop={false}
-      panelClassName="flex max-h-[88vh] max-w-xl flex-col overflow-hidden"
+      panelClassName="scene-preferences flex max-h-[88vh] max-w-xl flex-col overflow-hidden"
     >
       <div
         className="flex items-center justify-between border-b px-5 py-4"
@@ -956,7 +956,7 @@ export function SettingsModal({ onClose }: { onClose: () => void }) {
               <div className="border-t pt-3.5" style={{ borderColor: 'var(--border-subtle)' }}>
                 <SettingRow label="本地数据备份">
                   <div className="flex items-center gap-1.5">
-                    <ActionButton onClick={handleExportBackup}>导出 JSON</ActionButton>
+                    <ActionButton size="sm" onClick={handleExportBackup}>导出 JSON</ActionButton>
                     <label className="inline-flex cursor-pointer items-center rounded-[var(--radius-control)] border px-2.5 py-1 text-[length:var(--type-caption)] font-medium transition-colors hover:bg-[var(--hover-overlay)]"
                       style={{
                         borderColor: 'var(--border-subtle)',
@@ -984,6 +984,7 @@ export function SettingsModal({ onClose }: { onClose: () => void }) {
           title="模型连接"
           action={
             <ActionButton
+              size="sm"
               disabled={testing}
               onClick={handleTestConnection}
               className="gap-1.5"

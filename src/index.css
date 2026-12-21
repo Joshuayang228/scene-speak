@@ -19,3 +19,45 @@ body {
 svg.lucide {
   stroke-width: 1.7;
 }
+
+/* 沿用抽取前首页的字号和轨道高度；触屏扩展透明命中区，避免把输入卡往下推。 */
+.scene-mode > button {
+  min-height: 2rem;
+  padding-inline: .875rem;
+  font-size: .9rem;
+  font-weight: 500;
+}
+.scene-submit { min-height: 2.5rem; font-size: var(--type-body); }
+@media (min-width: 40rem) {
+  .scene-mode > button {
+    min-height: 1.75rem;
+    padding-inline: .625rem;
+    font-size: calc(1rem * 11.5 / 15);
+  }
+  .scene-submit { min-height: 2rem; font-size: var(--type-control); }
+}
+.scene-preferences .foundation-action-button { font-size: var(--type-meta); }
+.scene-preferences .foundation-select-field {
+  min-height: 2rem;
+  font-size: var(--type-caption);
+}
+@media (pointer: fine) {
+  .scene-preferences .foundation-text-field-outlined { font-size: var(--type-caption); }
+}
+@media (pointer: coarse) {
+  .scene-preferences .foundation-action-button { min-height: 1.75rem; }
+  .scene-preferences .foundation-action-button.min-h-8 { min-height: 2rem; }
+  .scene-mode > button, .scene-submit,
+  .scene-preferences :is(.foundation-action-button, .foundation-select-field, label:has(input[type="file"])) {
+    position: relative;
+  }
+  .scene-mode > button::after, .scene-submit::after,
+  .scene-preferences :is(.foundation-action-button, .foundation-select-field, label:has(input[type="file"]))::after {
+    content: "";
+    position: absolute;
+    inset-inline: 0;
+    top: 50%;
+    transform: translateY(-50%);
+    height: var(--mobile-touch);
+  }
+}
