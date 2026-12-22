@@ -1,5 +1,9 @@
 # 变更日志
 
+## 模型接入兼容性修复
+
+同步 mrcap-llm v0.3.1，修复安卓端带引用前缀的对象解析和模型错误提示。语音设置允许分别指定配音和识别协议，默认自动识别。使用 DeepSeek 自建代理时可手动选择 DeepSeek。
+
 > **对外账本**。发版或用户可见变更时更新。  
 > 格式建议遵循 [Keep a Changelog](https://keepachangelog.com/)。  
 > 对内进度见 `progress.md`。

@@ -707,7 +707,7 @@ export function SettingsModal({ onClose }: { onClose: () => void }) {
 
   const currentPresetId = detectPresetIdFromBaseUrl(form.llm.baseUrl)
   const effectiveTtsBaseUrl = (form.tts.baseUrl || form.llm.baseUrl || '').toLowerCase()
-  const isDeepSeekTts = isDeepSeekMediaEndpoint(effectiveTtsBaseUrl)
+  const isDeepSeekTts = isDeepSeekMediaEndpoint(effectiveTtsBaseUrl, form.tts.speechProtocol)
 
   function handlePresetChange(presetId: string) {
     if (!form) return
@@ -1154,6 +1154,30 @@ export function SettingsModal({ onClose }: { onClose: () => void }) {
                 className="space-y-4 border-t p-4"
                 style={{ borderColor: 'var(--border-subtle)' }}
               >
+                <div className="grid gap-3 sm:grid-cols-2">
+                  {(['tts', 'stt'] as const).map(kind => {
+                    const label = kind === 'tts' ? '配音协议' : '识别协议'
+                    return (
+                      <div key={kind} className="min-w-0 text-[length:var(--type-caption)]">
+                        <span style={{ color: 'var(--text-muted)' }}>{label}</span>
+                        <SelectField aria-label={label} className="mt-1.5" value={form[kind].speechProtocol ?? 'auto'}
+                          onChange={event => {
+                            const speechProtocol = event.target.value
+                            if (speechProtocol === 'auto' || speechProtocol === 'deepseek' || speechProtocol === 'openai') {
+                              setForm({ ...form, [kind]: { ...form[kind], speechProtocol } })
+                            }
+                          }}>
+                          <option value="auto">自动识别域名</option>
+                          <option value="deepseek">DeepSeek</option>
+                          <option value="openai">OpenAI 兼容</option>
+                        </SelectField>
+                      </div>
+                    )
+                  })}
+                </div>
+                <p className="text-[length:var(--type-caption)]" style={{ color: 'var(--text-muted)' }}>
+                  自建代理使用 /tools/tts 或 /tools/asr 时，请将对应协议选为 DeepSeek。
+                </p>
                 <div className="grid gap-3 sm:grid-cols-2">
                   <label className="min-w-0 text-[length:var(--type-caption)] sm:col-span-2" style={{ color: 'var(--text-muted)' }}>
                     TTS Base URL

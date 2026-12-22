@@ -19,6 +19,7 @@ export interface ResolvedLLMConfig {
 }
 
 export interface ResolvedTTSConfig {
+  speechProtocol?: AppSettings['tts']['speechProtocol']
   baseUrl: string
   apiKey: string
   model: string
@@ -27,6 +28,7 @@ export interface ResolvedTTSConfig {
 }
 
 export interface ResolvedSTTConfig {
+  speechProtocol?: AppSettings['stt']['speechProtocol']
   baseUrl: string
   apiKey: string
   model: string
@@ -119,6 +121,7 @@ export function resolveTTSConfig(
   const primary = resolvePrimaryLLMConfig(settings, env)
   return {
     baseUrl: cleanUrl(settings.tts.baseUrl || env.TTS_BASE_URL || primary.baseUrl, primary.baseUrl),
+    speechProtocol: settings.tts.speechProtocol,
     apiKey: (settings.tts.apiKey || env.TTS_API_KEY || primary.apiKey).trim(),
     model: (settings.tts.model || env.TTS_MODEL || 'tts-1').trim(),
     voice: (settings.tts.voice || env.TTS_VOICE || 'alloy').trim(),
@@ -133,6 +136,7 @@ export function resolveSTTConfig(
   const primary = resolvePrimaryLLMConfig(settings, env)
   return {
     baseUrl: cleanUrl(settings.stt.baseUrl || env.STT_BASE_URL || primary.baseUrl, primary.baseUrl),
+    speechProtocol: settings.stt.speechProtocol,
     apiKey: (settings.stt.apiKey || env.STT_API_KEY || primary.apiKey).trim(),
     model: (settings.stt.model || env.STT_MODEL || 'whisper-1').trim(),
     timeoutMs: 30_000,

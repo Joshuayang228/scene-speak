@@ -55,18 +55,23 @@ it('原生桥使用二进制响应，保留离线缓存键与识别语言', asyn
   expect((request.mock.calls[0][1].body as FormData).get('language')).toBe('ja')
 })
 
-it('安卓 DeepSeek 官方根地址使用 v1，缓存与 WAV 传输保持兼容', async () => {
+it.each([
+  ['https://api.deepseek.com', undefined],
+  ['https://example.org/deepseek.com', 'deepseek'],
+] as const)('安卓 DeepSeek 缓存与 WAV 传输保持兼容 %s', async (base, speechProtocol) => {
+  const baseUrl = speechProtocol ? base + '/v1' : base
   vi.mocked(idbReadSettings).mockResolvedValue({
-    ...settings, tts: { ...settings.tts, baseUrl: 'https://api.deepseek.com', voice: 'tide' },
+    ...settings, tts: { ...settings.tts, baseUrl, voice: 'tide', speechProtocol },
   })
   vi.mocked(CapacitorHttp.post).mockResolvedValue({
     status: 200, headers: {}, url: '', data: btoa('wave'),
   })
-  const audio = await nativeApi.synthesizeSpeech('test')
-  expect(audio.cacheKey).toBe('v3|ja|test|tide|wav')
+  const text = speechProtocol ? 'proxy' : 'test'
+  const audio = await nativeApi.synthesizeSpeech(text)
+  expect(audio.cacheKey).toBe(`v3|ja|${text}|tide|wav`)
   expect(CapacitorHttp.post).toHaveBeenCalledWith(expect.objectContaining({
-    url: 'https://api.deepseek.com/v1/tools/tts',
-    data: { text: 'test', voice_id: 'tide', format: 'wav', filter_markdown: true },
+    url: base + '/v1/tools/tts',
+    data: { text, voice_id: 'tide', format: 'wav', filter_markdown: true },
   }))
   URL.revokeObjectURL(audio.audioUrl)
 })

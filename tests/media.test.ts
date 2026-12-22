@@ -8,11 +8,15 @@ import { readRawSettings } from '../server/storage/json-store.js'
 
 afterEach(() => vi.unstubAllGlobals())
 
-it.each([false, true])('语音中台协议与缓存回读，DeepSeek=%s', async deep => {
+it.each([
+  [false, 'http://127.0.0.1:1/proxy', undefined],
+  [true, 'https://api.deepseek.com/v1', undefined],
+  [true, 'https://example.org/deepseek.com/v1', 'deepseek'],
+  [false, 'https://api.deepseek.com/v1', 'openai'],
+] as const)('语音中台协议与缓存回读，DeepSeek=%s %s %s', async (deep, baseUrl, speechProtocol) => {
   const dir = await mkdtemp(join(tmpdir(), 'media-'))
   try {
-    const baseUrl = deep ? 'https://api.deepseek.com/v1' : 'http://127.0.0.1:1/proxy'
-    const config = { baseUrl, apiKey: crypto.randomUUID(), voice: 'alloy' }
+    const config = { baseUrl, speechProtocol, apiKey: crypto.randomUUID(), voice: 'alloy' }
     await writeFile(join(dir, 'settings.json'), JSON.stringify({
       targetLanguage: 'ja', llm: {}, auxLlm: {}, tts: config, stt: config,
     }))

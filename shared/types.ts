@@ -309,12 +309,14 @@ export const AppSettingsSchema = z.object({
     model: z.string().default(''),
   }),
   tts: z.object({
+    speechProtocol: z.enum(['auto', 'openai', 'deepseek']).optional(),
     baseUrl: z.string().default(''),
     apiKey: z.string().default(''),
     model: z.string().default('tts-1'),
     voice: z.string().default('alloy'),
   }),
   stt: z.object({
+    speechProtocol: z.enum(['auto', 'openai', 'deepseek']).optional(),
     baseUrl: z.string().default(''),
     apiKey: z.string().default(''),
     model: z.string().default('whisper-1'),

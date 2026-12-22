@@ -197,7 +197,7 @@ async function clientChatJson<T>(
   const raw = await clientChatComplete({ ...params, jsonMode: true })
   let parsed: unknown
   try {
-    parsed = JSON.parse(extractJsonString(raw))
+    parsed = JSON.parse(extractJsonString(raw, 'object'))
   } catch {
     throw new Error('模型返回的 JSON 格式无法解析，请重试')
   }
@@ -1002,6 +1002,7 @@ ${CHINESE_PLAIN_BASELINE}
     const baseUrl = cleanUrl(settings.tts.baseUrl || settings.llm.baseUrl, 'https://api.deepseek.com/v1')
     const apiKey = (settings.tts.apiKey || settings.llm.apiKey).trim()
     const request = buildSpeechRequest({
+      speechProtocol: settings.tts.speechProtocol,
       baseUrl, exactBaseUrl: true, model: settings.tts.model.trim(), voice: settings.tts.voice.trim(),
     }, cleanText)
     const { voice, format } = request
@@ -1054,7 +1055,7 @@ ${CHINESE_PLAIN_BASELINE}
     if (!apiKey) throw new Error('请先在设置中配置 API Key 以启用语音识别')
 
     const { url: endpoint, form } = buildTranscriptionRequest(
-      { baseUrl, exactBaseUrl: true, model: settings.stt.model.trim() },
+      { baseUrl, exactBaseUrl: true, model: settings.stt.model.trim(), speechProtocol: settings.stt.speechProtocol },
       audioBlob, 'speech.wav', TARGET_LANGUAGE_META[settings.targetLanguage].sttCode,
     )
     const res = await fetch(endpoint, {
@@ -1132,7 +1133,7 @@ ${CHINESE_PLAIN_BASELINE}
       ...incoming,
       llm: { ...incoming.llm, apiKey: resolvedKey },
     })
-    const result = await listModels({ ...config, exactBaseUrl: true })
+    const result = await listModels({ ...config, exactBaseUrl: true }, { anthropicBearer: true })
     if (!result.ok) throw new Error(result.error)
     return { models: result.models.sort() }
   },
