@@ -27,7 +27,7 @@ import {
 import { useAppStore } from '../stores/app-store'
 import {
   ActionButton,
-  DESIGN_THEME_ASSETS,
+  ThemePicker,
   IconButton,
   InlineNotice,
   ModalShell,
@@ -893,35 +893,13 @@ export function SettingsModal({ onClose }: { onClose: () => void }) {
         <SettingGroup title="外观与偏好">
           <SettingCard>
             <div className="space-y-4">
-              <SettingRow label="界面主题">
-                <div className="grid grid-cols-4 gap-1.5">
-                  {DESIGN_THEME_ASSETS.map((t) => {
-                    const active = form.theme === t.id
-                    return (
-                      <button
-                        key={t.id}
-                        type="button"
-                        onClick={() => {
-                          setForm({ ...form, theme: t.id })
-                          setTheme(t.id)
-                        }}
-                        className="flex cursor-pointer items-center justify-center gap-1.5 rounded-[var(--radius-control)] border px-2.5 py-1.5 text-xs font-medium transition-colors"
-                        style={{
-                          borderColor: active ? 'var(--accent)' : 'var(--border-subtle)',
-                          backgroundColor: active ? 'var(--accent-subtle)' : 'var(--card-bg)',
-                          color: active ? 'var(--accent-fg)' : 'var(--text-secondary)',
-                        }}
-                      >
-                        <span
-                          className="h-2.5 w-2.5 shrink-0 rounded-full"
-                          style={{ backgroundColor: t.representativeColor }}
-                        />
-                        <span>{t.labelZh}</span>
-                      </button>
-                    )
-                  })}
-                </div>
-              </SettingRow>
+              <div className="space-y-2">
+                <div className="text-[length:var(--type-control)] font-medium">界面主题</div>
+                <ThemePicker compact value={form.theme} onChange={theme => {
+                  setForm({ ...form, theme })
+                  setTheme(theme)
+                }} />
+              </div>
 
               <div className="border-t pt-3.5" style={{ borderColor: 'var(--border-subtle)' }}>
                 <SettingRow label="学习语种">

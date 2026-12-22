@@ -93,6 +93,21 @@ test('首页、设置、地图、场景与语音对练', async ({ page, baseURL 
   await text('设置').click()
   await expect(dialog).toBeVisible()
   await snap('settings')
+  const picker = dialog.getByRole('group', { name: '界面主题' })
+  const choices = picker.getByRole('button')
+  await expect(choices).toHaveCount(4)
+  expect(await choices.evaluateAll(items => items.every(el => {
+    const text = document.createTreeWalker(el, NodeFilter.SHOW_TEXT).nextNode()
+    if (!text) return false
+    const label = document.createRange()
+    label.selectNodeContents(text)
+    return el.scrollWidth <= el.clientWidth && label.getClientRects().length === 1
+      && (!matchMedia('(pointer: coarse)').matches || el.getBoundingClientRect().height >= 44)
+  }))).toBe(true)
+  await picker.getByRole('button', { name: '曜石' }).press('Enter')
+  await expect(picker.getByRole('button', { pressed: true })).toHaveText('曜石')
+  await picker.getByRole('button', { name: '瓷青' }).click()
+  await expect(picker.getByRole('button', { pressed: true })).toHaveText('瓷青')
   const common = { timestamp: '2026-01-01T11:59:00Z', vendor: 'DeepSeek', durationMs: 12, ok: true, failoverUsed: false }
   responses['/api/usage/records'] = [
     { ...common, caller: '场景生成', model: 'demo', provider: 'openai', usage: { promptTokens: 10, completionTokens: 5 } },

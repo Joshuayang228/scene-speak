@@ -11,7 +11,7 @@
 | ② 技术调研与架构设计 | ✅ 完成 | 参考 `../my-agent/` 与本机环境，落盘全栈 TS 架构与确定性 TTS/STT 方案 | [architecture.md](./architecture.md) |
 | ③ MVP 核心实现与验证 | ✅ 完成 | 全栈 TS MVP、L2 Foundation UI、CEFR 6 意图与 4 组 22 场景、6 思维差异与去 AI 味提示词底线全量通过门禁 | [architecture.md](./architecture.md) |
 | ④ v2 多语言分库与 Android 正式发版 | ✅ 完成 | 表达编辑/场景管理/搜索/语料导入、6 语种独立分库、Android 熄屏保活与原生分享、GitHub Actions 签名 Release APK (`v0.2.0`) 与并发写安全加固 | [v2-roadmap.md](./requirements/v2-roadmap.md) |
-| ⑤ UI 依赖与样式同步 | ✅ 完成 | mrcap-ui v0.7.1、语义字号、依赖一致性检查 | [质量总控](quality.md) |
+| ⑤ UI 依赖与样式同步 | ✅ 完成 | mrcap-ui v0.9.0、紧凑主题选择器、依赖一致性检查 | [质量总控](quality.md) |
 
 **卡点**：无
 
@@ -56,3 +56,7 @@
 ### 2026-12-20 · 模型用量
 
 设置中的模型用量接入八个生成入口，支持按日期、功能、模型筛选与本机价格估算。
+
+## 主题选择器同步
+
+设置页接入 mrcap-ui v0.9.0 紧凑主题选择器，新增窄屏文字、触控高度、回车选择与点击恢复检查。
