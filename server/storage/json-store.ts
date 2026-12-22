@@ -1,6 +1,6 @@
 import fs from 'node:fs/promises'
 import path from 'node:path'
-import { readJsonOrDefault, resolveSafeDataPath as safePath, writeJsonAtomic as atomicWriteJson } from 'mrcap-data'
+import { readJsonOrDefault, resolveSafeDataPath as safePath, writeJsonAtomic as atomicWriteJson } from 'mrcap-data/json'
 import {
   AppSettingsSchema,
   ScenarioMapSchema,
