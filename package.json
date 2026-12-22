@@ -13,7 +13,8 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:watch": "vitest",
-    "start": "tsx server/index.ts"
+    "start": "tsx server/index.ts",
+    "test:visual": "npm run build && playwright test"
   },
   "dependencies": {
     "@capacitor/android": "^9.2.0",
@@ -33,6 +34,7 @@
   },
   "devDependencies": {
     "@capacitor/cli": "^8.7.1",
+    "@playwright/test": "1.60.0",
     "@tailwindcss/vite": "^4.1.7",
     "@types/cors": "^2.8.17",
     "@types/express": "^5.0.2",

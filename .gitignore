@@ -10,3 +10,5 @@ data/audio/
 .DS_Store
 
 data/usage.json*
+
+test-results/

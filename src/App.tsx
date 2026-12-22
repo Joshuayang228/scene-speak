@@ -805,7 +805,7 @@ export default function App() {
           <div className="scrollbar-stable flex-1 overflow-y-auto px-4 py-6 sm:px-10 sm:py-9">
             <div className="mx-auto flex min-h-full max-w-2xl flex-col justify-start space-y-6 pt-[14vh] pb-10 sm:justify-center sm:space-y-7 sm:pt-0">
             <h1
-              className="text-center text-[25px] font-medium tracking-tight sm:text-[22px]"
+              className="text-center text-balance text-[25px] font-medium tracking-tight sm:text-[22px]"
               style={{ fontFamily: 'var(--font-display)', color: 'var(--text-primary)' }}
             >
               {getGreetingByHour()}，今天从哪个场景开口？
