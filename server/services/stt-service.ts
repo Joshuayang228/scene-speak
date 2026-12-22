@@ -1,7 +1,6 @@
 import { allowsKeylessConnection } from 'mrcap-llm'
 import { TARGET_LANGUAGE_META } from '../../shared/types.js'
 import { loadSTTConfig } from '../llm/config-factory.js'
-import { trackSpeech } from '../../shared/usage.js'
 import { observeUsage } from './usage-ledger.js'
 import { DEFAULT_DATA_DIR, readRawSettings } from '../storage/json-store.js'
 import { transcribeAudio as requestTranscript } from 'mrcap-llm/media'
@@ -20,11 +19,12 @@ export async function transcribeAudio(
     throw new Error('请先在设置中配置 STT 语音识别 API Key（或复用主模型 API Key）')
   }
 
-  return trackSpeech(config, { kind: 'stt', bytes: input.buffer.byteLength }, observeUsage(dataDir),
-    () => requestTranscript({ ...config, exactBaseUrl: true }, {
-      bytes: input.buffer,
-      mimeType: input.mimeType,
-      fileName: input.fileName,
-      language: sttLang,
-    }))
+  return requestTranscript({ ...config, exactBaseUrl: true }, {
+    caller: '语音识别',
+    onUsage: observeUsage(dataDir),
+    bytes: input.buffer,
+    mimeType: input.mimeType,
+    fileName: input.fileName,
+    language: sttLang,
+  })
 }

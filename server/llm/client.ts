@@ -11,7 +11,6 @@ import {
 import type { ZodType } from 'zod'
 import type { ResolvedLLMConfig } from './config-factory.js'
 import { observeUsage } from '../services/usage-ledger.js'
-import { textUsage } from '../../shared/usage.js'
 
 /**
  * 业务层 LLM 薄适配（底层完全委托给中台包 `mrcap-llm`）。
@@ -58,7 +57,7 @@ export async function chatComplete(options: ChatCompleteOptions): Promise<string
       temperature,
       timeoutMs: config.timeoutMs,
       caller: options.caller,
-      onUsage: report => observeUsage(options.dataDir)(textUsage(report, config.baseUrl)),
+      onUsage: observeUsage(options.dataDir),
       ...(jsonMode ? { responseFormat: { type: 'json_object' as const } } : {}),
     })
   } catch (err) {
@@ -79,7 +78,7 @@ export async function chatCompleteJson<T>(
       temperature,
       timeoutMs: config.timeoutMs,
       caller: options.caller,
-      onUsage: report => observeUsage(options.dataDir)(textUsage(report, config.baseUrl)),
+      onUsage: observeUsage(options.dataDir),
       schema,
       normalize,
       repairAttempts: 1,

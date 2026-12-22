@@ -1,5 +1,5 @@
 import { officialApiBase } from '../../shared/api-base'
-import { textUsage, trackSpeech } from '../../shared/usage'
+import { trackSpeechUsage, type UsageReport } from 'mrcap-llm'
 import {
   buildSpeechRequest, buildTranscriptionRequest, chatBuffered, detectProvider,
   extractJsonString, listModels, maskSecret, patchStreamingWavBytes,
@@ -161,6 +161,11 @@ function resolveClientLlm(settings: AppSettings): ResolvedClientLlm {
   }
 }
 
+async function recordUsage(report: UsageReport) {
+  try { await idbAppendUsage(report) }
+  catch { console.warn('本地用量写入失败，请检查账本或设备存储空间') }
+}
+
 async function clientChatComplete(params: {
   config: ResolvedClientLlm
   messages: Array<{ role: 'system' | 'user' | 'assistant'; content: string }>
@@ -178,9 +183,7 @@ async function clientChatComplete(params: {
     },
     messages,
     caller: params.caller,
-    onUsage: params.caller ? report => idbAppendUsage(textUsage(report, config.baseUrl)).catch(() => {
-      console.warn('本地用量写入失败，请检查账本或设备存储空间')
-    }) : undefined,
+    onUsage: params.caller ? recordUsage : undefined,
     responseFormat: jsonMode ? { type: 'json_object' } : undefined,
   })
 }
@@ -1026,8 +1029,8 @@ ${CHINESE_PLAIN_BASELINE}
       Authorization: `Bearer ${apiKey}`,
     }
 
-    const rawBytes = await trackSpeech({ ...settings.tts, baseUrl },
-      { kind: 'tts', characters: Array.from(cleanText).length }, idbAppendUsage, async () => {
+    const rawBytes = await trackSpeechUsage({ ...settings.tts, baseUrl },
+      { kind: 'tts', text: cleanText }, { caller: '语音配音', onUsage: recordUsage }, async () => {
         const res = await CapacitorHttp.post({
           url: request.url, headers, data: request.body, responseType: 'arraybuffer',
         })
@@ -1063,7 +1066,7 @@ ${CHINESE_PLAIN_BASELINE}
       { baseUrl, exactBaseUrl: true, model: settings.stt.model.trim(), speechProtocol: settings.stt.speechProtocol },
       audioBlob, 'speech.wav', TARGET_LANGUAGE_META[settings.targetLanguage].sttCode,
     )
-    return trackSpeech({ ...settings.stt, baseUrl }, { kind: 'stt', bytes: audioBlob.size }, idbAppendUsage, async () => {
+    return trackSpeechUsage({ ...settings.stt, baseUrl }, { kind: 'stt', bytes: audioBlob.size }, { caller: '语音识别', onUsage: recordUsage }, async () => {
       const res = await fetch(endpoint, {
         method: 'POST',
         headers: { Authorization: `Bearer ${apiKey}` },
