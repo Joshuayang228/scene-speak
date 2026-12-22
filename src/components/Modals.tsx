@@ -195,7 +195,7 @@ export function LightUpScenarioModal({
       onClose={onClose}
       ariaLabel={single ? `点亮场景 ${single.name}` : `批量点亮 ${scenarios.length} 个场景`}
       closeOnBackdrop={false}
-      panelClassName="scene-actions flex max-h-[85vh] max-w-xl flex-col overflow-hidden"
+      panelClassName="foundation-compact-actions flex max-h-[85vh] max-w-xl flex-col overflow-hidden"
     >
       <div
         className="flex items-center justify-between border-b px-5 py-4"
@@ -406,7 +406,7 @@ export function CaptureModal({
       onClose={onClose}
       ariaLabel="记一条表达"
       closeOnBackdrop={false}
-      panelClassName="scene-actions flex max-h-[85vh] max-w-lg flex-col overflow-hidden"
+      panelClassName="foundation-compact-actions flex max-h-[85vh] max-w-lg flex-col overflow-hidden"
     >
       <div
         className="flex items-center justify-between border-b px-5 py-4"
@@ -428,7 +428,7 @@ export function CaptureModal({
           value={inputText}
           onChange={(e: ChangeEvent<HTMLTextAreaElement>) => setInputText(e.target.value)}
           placeholder="输入想说的中文场景（如：跟同事说这事我下午再看看）或喜欢的英文台词..."
-          className="w-full resize-none px-3 py-2.5 text-sm"
+          className="foundation-compact-editor w-full resize-none px-3 text-sm"
         />
 
         {suggestion && (
@@ -570,7 +570,7 @@ export function RefactorModal({
       onClose={onClose}
       ariaLabel={`整理分类 ${nodeName}`}
       closeOnBackdrop={false}
-      panelClassName="scene-actions flex max-h-[85vh] max-w-lg flex-col overflow-hidden"
+      panelClassName="foundation-compact-actions flex max-h-[85vh] max-w-lg flex-col overflow-hidden"
     >
       <div
         className="flex items-center justify-between border-b px-5 py-4"
@@ -850,7 +850,7 @@ export function SettingsModal({ onClose }: { onClose: () => void }) {
       onClose={onClose}
       ariaLabel="本地接口与外观设置"
       closeOnBackdrop={false}
-      panelClassName="scene-preferences flex max-h-[88vh] max-w-xl flex-col overflow-hidden"
+      panelClassName="foundation-compact-form flex max-h-[88vh] max-w-xl flex-col overflow-hidden"
     >
       <div
         className="flex items-center justify-between border-b px-5 py-4"
@@ -957,7 +957,7 @@ export function SettingsModal({ onClose }: { onClose: () => void }) {
                 <SettingRow label="本地数据备份">
                   <div className="flex items-center gap-1.5">
                     <ActionButton size="sm" onClick={handleExportBackup}>导出 JSON</ActionButton>
-                    <label className="inline-flex cursor-pointer items-center rounded-[var(--radius-control)] border px-2.5 py-1 text-[length:var(--type-caption)] font-medium transition-colors hover:bg-[var(--hover-overlay)]"
+                    <label className="foundation-touch-target inline-flex cursor-pointer items-center rounded-[var(--radius-control)] border px-2.5 py-1 text-[length:var(--type-caption)] font-medium transition-colors hover:bg-[var(--hover-overlay)]"
                       style={{
                         borderColor: 'var(--border-subtle)',
                         backgroundColor: 'var(--card-bg)',
@@ -1433,7 +1433,7 @@ export function ScenarioMapDrawer({
       open
       onClose={onClose}
       ariaLabel="参考地图"
-      panelClassName="scene-actions flex max-h-[88vh] w-full max-w-4xl flex-col overflow-hidden"
+      panelClassName="foundation-compact-actions flex max-h-[88vh] w-full max-w-4xl flex-col overflow-hidden"
     >
       <div
         className="flex items-center justify-between border-b px-6 py-4"

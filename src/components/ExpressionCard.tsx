@@ -224,7 +224,7 @@ export function ExpressionCard({
             {expanded &&
               !editing &&
               (confirmDelete ? (
-                <div className="scene-actions mr-1 flex items-center gap-1">
+                <div className="foundation-compact-actions mr-1 flex items-center gap-1">
                   <ActionButton size="sm" variant="plain" onClick={() => setConfirmDelete(false)}>
                     取消
                   </ActionButton>
@@ -308,30 +308,30 @@ export function ExpressionCard({
           {editing ? (
             <div className="space-y-3" onClick={(e) => e.stopPropagation()}>
               <label className="block space-y-1">
-                <span className="scene-caption block" style={{ color: 'var(--text-muted)' }}>
+                <span className="text-[length:var(--type-label)] block" style={{ color: 'var(--text-muted)' }}>
                   情境
                 </span>
                 <TextField
                   appearance="outlined"
                   value={editSituation}
                   onChange={(e: ChangeEvent<HTMLInputElement>) => setEditSituation(e.target.value)}
-                  className="scene-edit-input w-full px-3 py-1.5"
+                  className="foundation-edit-primary w-full px-3 py-1.5"
                 />
               </label>
               <label className="block space-y-1">
-                <span className="scene-caption block" style={{ color: 'var(--text-muted)' }}>
+                <span className="text-[length:var(--type-label)] block" style={{ color: 'var(--text-muted)' }}>
                   首选整句
                 </span>
                 <TextField
                   appearance="outlined"
                   value={editPrimaryText}
                   onChange={(e: ChangeEvent<HTMLInputElement>) => setEditPrimaryText(e.target.value)}
-                  className="scene-edit-input w-full px-3 py-1.5"
+                  className="foundation-edit-primary w-full px-3 py-1.5"
                 />
               </label>
               {editVariants.length > 0 && (
                 <div className="space-y-2">
-                  <span className="scene-caption block" style={{ color: 'var(--text-muted)' }}>
+                  <span className="text-[length:var(--type-label)] block" style={{ color: 'var(--text-muted)' }}>
                     其他说法（清空即移除）
                   </span>
                   {editVariants.map((v, idx) => (
@@ -345,7 +345,7 @@ export function ExpressionCard({
                             list.map((it, i) => (i === idx ? { ...it, text: e.target.value } : it)),
                           )
                         }
-                        className="scene-variant-input w-full px-2.5 py-1.5"
+                        className="foundation-edit-secondary w-full px-2.5 py-1.5"
                       />
                       <TextField
                         appearance="outlined"
@@ -358,7 +358,7 @@ export function ExpressionCard({
                             ),
                           )
                         }
-                        className="scene-variant-input w-full px-2.5 py-1.5"
+                        className="foundation-edit-secondary w-full px-2.5 py-1.5"
                       />
                     </div>
                   ))}
@@ -379,7 +379,7 @@ export function ExpressionCard({
                 ) : (
                   <span />
                 )}
-                <div className="scene-actions flex items-center gap-1.5">
+                <div className="foundation-compact-actions flex items-center gap-1.5">
                   <ActionButton size="sm" variant="plain" onClick={() => setEditing(false)}>
                     取消
                   </ActionButton>
@@ -457,7 +457,7 @@ export function ExpressionCard({
 
           {item.variants.length > 0 && (
             <div className="space-y-2.5">
-              <div className="scene-caption font-medium" style={{ color: 'var(--text-muted)' }}>
+              <div className="text-[length:var(--type-label)] font-medium" style={{ color: 'var(--text-muted)' }}>
                 其他说法
               </div>
               <div className="space-y-2.5">

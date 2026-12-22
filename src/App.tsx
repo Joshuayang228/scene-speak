@@ -815,7 +815,7 @@ export default function App() {
             <div className="space-y-3 sm:space-y-2.5">
               <div className="flex items-center justify-between px-0.5">
                 <SegmentedControl
-                  ariaLabel="输入模式" className="scene-mode"
+                  ariaLabel="输入模式" className="foundation-compose-mode"
                   value={homeMode}
                   onChange={(v) => {
                     setHomeMode(v as 'scenario' | 'sentence')
@@ -988,7 +988,7 @@ export default function App() {
                             : !homeInput.trim() && !recommendation)
                         }
                         onClick={handleHomeSubmit}
-                        className="scene-submit h-10 gap-1.5 px-4 sm:h-8 sm:px-3"
+                        className="foundation-compose-submit"
                       >
                         {homeGenerating && <LoadingIcon size={13} className="animate-spin" />}
                         <span>{homeMode === 'scenario' ? '生成场景表达' : '生成表达并归类'}</span>
@@ -1003,7 +1003,7 @@ export default function App() {
         ) : (
           /* ================= 视野 B：场景 / 意图详情页（固定顶部 + 独立滚动卡片区） ================= */
           <div className="flex min-h-0 flex-1 flex-col">
-            <div className="scene-actions scene-toolbar shrink-0 px-4 pt-2 pb-4 sm:px-10 sm:pt-9 sm:pb-5">
+            <div className="foundation-compact-actions shrink-0 px-4 pt-2 pb-4 sm:px-10 sm:pt-9 sm:pb-5">
               <div className="mx-auto max-w-3xl space-y-3">
               {/* 标题行：左标题 + 数量 + 场景重命名/删除 + 按需整理入口，右唯一主动作「语音对练」 */}
               <div className="flex items-center justify-between gap-3">
@@ -1018,7 +1018,7 @@ export default function App() {
                           if (e.key === 'Enter') handleRenameActiveNode()
                           if (e.key === 'Escape') setRenamingNode(false)
                         }}
-                        className="h-8 max-w-[200px] px-2.5 text-[length:var(--type-body)]"
+                        className="foundation-edit-primary h-8 max-w-[200px] px-2.5"
                       />
                       <ActionButton size="sm" variant="solid" tone="accent" onClick={handleRenameActiveNode}>
                         保存
@@ -1191,7 +1191,7 @@ export default function App() {
               </div>
             ) : visibleExpressions.length === 0 ? (
               <EmptyState
-                className="scene-actions"
+                className="foundation-compact-actions"
                 title="当前场景暂无表达"
                 description="可以回到首页点亮新场景，或随手记一条表达。"
                 action={
