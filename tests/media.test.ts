@@ -5,6 +5,7 @@ import { join } from 'node:path'
 import { synthesizeSpeech } from '../server/services/tts-service.js'
 import { transcribeAudio } from '../server/services/stt-service.js'
 import { readRawSettings } from '../server/storage/json-store.js'
+import { readUsage } from '../server/services/usage-ledger.js'
 
 afterEach(() => vi.unstubAllGlobals())
 
@@ -49,6 +50,12 @@ it.each([
     const form = request.mock.calls[1][1].body as FormData
     expect(form.get('language')).toBe(deep ? null : 'ja')
     expect(form.get('model')).toBe(deep ? null : 'whisper-1')
+    const rows = await readUsage(dir)
+    expect(rows).toHaveLength(2)
+    expect(rows[0]).toMatchObject({ vendor: baseUrl.startsWith('https://api.deepseek.com') ? 'DeepSeek' : '自定义服务',
+      provider: deep ? 'deepseek' : 'openai', media: { kind: 'tts', characters: 5 }, usage: null, ok: true })
+    expect(rows[1]).toMatchObject({ media: { kind: 'stt', bytes: 3 }, usage: null, ok: true })
+    for (const value of [baseUrl, config.apiKey, 'hello', 'こんにちは']) expect(JSON.stringify(rows)).not.toContain(value)
   } finally {
     await rm(dir, { recursive: true, force: true })
   }

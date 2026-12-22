@@ -93,6 +93,22 @@ test('首页、设置、地图、场景与语音对练', async ({ page, baseURL 
   await text('设置').click()
   await expect(dialog).toBeVisible()
   await snap('settings')
+  const common = { timestamp: '2026-01-01T11:59:00Z', vendor: 'DeepSeek', durationMs: 12, ok: true, failoverUsed: false }
+  responses['/api/usage/records'] = [
+    { ...common, caller: '场景生成', model: 'demo', provider: 'openai', usage: { promptTokens: 10, completionTokens: 5 } },
+    { ...common, caller: '语音配音', model: 'deepseek-tts', provider: 'deepseek', media: { kind: 'tts', characters: 42 }, usage: null },
+    { ...common, caller: '语音识别', model: 'DeepSeek ASR', provider: 'deepseek', media: { kind: 'stt', bytes: 300 }, usage: null },
+  ]
+  await page.evaluate(() => localStorage.setItem('usage-rates-v1:openai / demo', JSON.stringify(['1','2','',''])))
+  await dialog.getByRole('button', { name: '刷新', exact: true }).click()
+  await expect(dialog.getByText('配音 1 次 · 提交 42 字符')).toBeVisible()
+  await expect(dialog.getByText('识别 1 次 · 提交 300 字节')).toBeVisible()
+  await expect(dialog.getByText(/文本预估 ¥0.000020 · 覆盖 1\/1 次/)).toBeVisible()
+  await expect(dialog.getByText(/沿用旧版协议单价/)).toBeVisible()
+  await dialog.getByText(/最近调用/).click()
+  await expect(dialog.getByText(/DeepSeek \/ demo · openai 协议 · 12 ms/)).toBeVisible()
+  await expect(dialog.getByText(/次文本调用未返回用量/)).toHaveCount(0)
+  responses['/api/usage/records'] = []
   await dialog.getByText('取消', { exact: true }).click()
   await text('参考地图').click()
   await expect(dialog).toBeVisible()

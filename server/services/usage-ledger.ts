@@ -1,6 +1,6 @@
 import { readJsonOrDefault } from 'mrcap-data'
 import { resolve } from 'node:path'
-import type { LLMUsageReport } from 'mrcap-llm'
+import type { UsageEvent } from '../../shared/usage.js'
 import { usageRecord as record } from '../../shared/usage.js'
 export type { UsageRecord } from '../../shared/usage.js'
 import { DEFAULT_DATA_DIR, atomicWriteJson as writeJsonAtomic } from '../storage/json-store.js'
@@ -12,7 +12,7 @@ async function load(file: string) {
 }
 
 // 原子替换不能防止两个请求读到同一旧版本。单进程内按文件串行，失败不阻塞后续请求。
-export function appendUsage(report: LLMUsageReport, dir = DEFAULT_DATA_DIR) {
+export function appendUsage(report: UsageEvent, dir = DEFAULT_DATA_DIR) {
   const file = resolve(dir, 'usage.json')
   const timestamp = new Date().toISOString()
   const tail: Promise<void> = (queues.get(file) ?? Promise.resolve()).catch(() => {}).then(async () => {
@@ -27,7 +27,7 @@ export function appendUsage(report: LLMUsageReport, dir = DEFAULT_DATA_DIR) {
 }
 
 export function observeUsage(dir: string) {
-  return (report: LLMUsageReport) => appendUsage(report, dir).catch(() => {
+  return (report: UsageEvent) => appendUsage(report, dir).catch(() => {
     console.warn('本地用量写入失败，请检查账本格式和目录权限')
   })
 }

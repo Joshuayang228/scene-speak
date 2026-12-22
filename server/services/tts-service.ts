@@ -4,6 +4,8 @@ import path from 'node:path'
 import { buildTtsCacheKey, synthesizeSpeech as requestSpeech } from 'mrcap-llm/media'
 import { allowsKeylessConnection, buildSpeechRequest } from 'mrcap-llm'
 import { loadTTSConfig } from '../llm/config-factory.js'
+import { trackSpeech } from '../../shared/usage.js'
+import { observeUsage } from './usage-ledger.js'
 import { DEFAULT_DATA_DIR, resolveSafeDataPath } from '../storage/json-store.js'
 
 export interface SynthesizeSpeechResult {
@@ -41,7 +43,8 @@ export async function synthesizeSpeech(
   }
 
   // 旧音频按 v2 键离线复用。中台若改变默认音色或格式，禁止把新音频写到旧键下。
-  const audio = await requestSpeech(config, { text })
+  const audio = await trackSpeech(config, { kind: 'tts', characters: Array.from(text).length },
+    observeUsage(dataDir), () => requestSpeech(config, { text }))
   if (audio.cacheKey !== cacheKey) throw new Error('配音缓存版本不匹配')
 
   await fs.mkdir(path.dirname(filePath), { recursive: true })

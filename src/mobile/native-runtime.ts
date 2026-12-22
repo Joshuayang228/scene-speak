@@ -1,4 +1,5 @@
 import { officialApiBase } from '../../shared/api-base'
+import { textUsage, trackSpeech } from '../../shared/usage'
 import {
   buildSpeechRequest, buildTranscriptionRequest, chatBuffered, detectProvider,
   extractJsonString, listModels, maskSecret, patchStreamingWavBytes,
@@ -177,7 +178,7 @@ async function clientChatComplete(params: {
     },
     messages,
     caller: params.caller,
-    onUsage: params.caller ? report => idbAppendUsage(report).catch(() => {
+    onUsage: params.caller ? report => idbAppendUsage(textUsage(report, config.baseUrl)).catch(() => {
       console.warn('本地用量写入失败，请检查账本或设备存储空间')
     }) : undefined,
     responseFormat: jsonMode ? { type: 'json_object' } : undefined,
@@ -1025,18 +1026,22 @@ ${CHINESE_PLAIN_BASELINE}
       Authorization: `Bearer ${apiKey}`,
     }
 
-    const res = await CapacitorHttp.post({
-      url: request.url, headers, data: request.body, responseType: 'arraybuffer',
-    })
+    const rawBytes = await trackSpeech({ ...settings.tts, baseUrl },
+      { kind: 'tts', characters: Array.from(cleanText).length }, idbAppendUsage, async () => {
+        const res = await CapacitorHttp.post({
+          url: request.url, headers, data: request.body, responseType: 'arraybuffer',
+        })
 
-    if (res.status < 200 || res.status >= 300) {
-      throw new Error(`语音合成失败（HTTP ${res.status}）`)
-    }
-    if (typeof res.data !== 'string' || !res.data) {
-      throw new Error('语音合成返回空音频')
-    }
-    const rawBytes = base64ToUint8Array(res.data)
-    if (rawBytes.byteLength === 0) throw new Error('语音合成返回空音频')
+        if (res.status < 200 || res.status >= 300) {
+          throw new Error(`语音合成失败（HTTP ${res.status}）`)
+        }
+        if (typeof res.data !== 'string' || !res.data) {
+          throw new Error('语音合成返回空音频')
+        }
+        const bytes = base64ToUint8Array(res.data)
+        if (bytes.byteLength === 0) throw new Error('语音合成返回空音频')
+        return bytes
+      })
 
     const finalBytes = format === 'wav' ? patchStreamingWavBytes(rawBytes) : rawBytes
     const blob = new Blob([finalBytes as BlobPart], {
@@ -1058,16 +1063,18 @@ ${CHINESE_PLAIN_BASELINE}
       { baseUrl, exactBaseUrl: true, model: settings.stt.model.trim(), speechProtocol: settings.stt.speechProtocol },
       audioBlob, 'speech.wav', TARGET_LANGUAGE_META[settings.targetLanguage].sttCode,
     )
-    const res = await fetch(endpoint, {
-      method: 'POST',
-      headers: { Authorization: `Bearer ${apiKey}` },
-      body: form,
+    return trackSpeech({ ...settings.stt, baseUrl }, { kind: 'stt', bytes: audioBlob.size }, idbAppendUsage, async () => {
+      const res = await fetch(endpoint, {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${apiKey}` },
+        body: form,
+      })
+      if (!res.ok) throw new Error(`语音识别失败（HTTP ${res.status}）`)
+      const payload = (await res.json()) as { text?: string }
+      const text = (payload.text ?? '').trim()
+      if (!text) throw new Error('未识别到清晰语音，请靠近麦克风重试')
+      return { text }
     })
-    if (!res.ok) throw new Error(`语音识别失败（HTTP ${res.status}）`)
-    const payload = (await res.json()) as { text?: string }
-    const text = (payload.text ?? '').trim()
-    if (!text) throw new Error('未识别到清晰语音，请靠近麦克风重试')
-    return { text }
   },
 
   getSettings: async () => {

@@ -1,4 +1,4 @@
-import type { LLMUsageReport } from 'mrcap-llm'
+import type { UsageEvent } from '../../shared/usage'
 import { usageRecord } from '../../shared/usage'
 import {
   AppSettingsSchema,
@@ -172,7 +172,7 @@ export async function idbReadUsage() {
 }
 
 // 并发生成可能同时完成。将读、追加与裁剪放进同一个事务，避免后写覆盖前一笔。
-export async function idbAppendUsage(report: LLMUsageReport) {
+export async function idbAppendUsage(report: UsageEvent) {
   const row = usageRecord.parse({ ...report, timestamp: new Date().toISOString() })
   const db = await openDb()
   await new Promise<void>((resolve, reject) => {

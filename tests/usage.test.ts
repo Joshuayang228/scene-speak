@@ -8,6 +8,19 @@ import { tmpdir } from 'node:os'
 import { expect, it } from 'vitest'
 import { appendUsage, readUsage, summarizeUsage } from '../server/services/usage-ledger'
 import { estimate } from '../src/components/UsagePanel'
+import { trackSpeech } from '../shared/usage'
+
+it('语音失败后重试分开入账，账本异常不吞掉原始结果', async () => {
+  const config = { baseUrl: 'https://api.openai.com', model: '  ' }
+  const input = { kind: 'stt' as const, bytes: 99 }
+  const rows: unknown[] = []
+  const write = async (event: unknown) => { rows.push(event) }
+  await expect(trackSpeech(config, input, write, async () => { throw Error('private') })).rejects.toThrow('private')
+  await trackSpeech(config, input, write, async () => 'ok')
+  expect(rows).toMatchObject([{ ok: false, model: 'whisper-1' }, { ok: true, vendor: 'OpenAI' }])
+  expect(JSON.stringify(rows)).not.toContain('private')
+  await expect(trackSpeech(config, input, async () => { throw Error() }, async () => 'ok')).resolves.toBe('ok')
+})
 
 it('并发写入、隔离目录、缺失用量与损坏保护', async () => {
   const dir = await mkdtemp(join(tmpdir(), 'ledger-'))

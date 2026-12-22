@@ -53,6 +53,8 @@ it('原生桥使用二进制响应，保留离线缓存键与识别语言', asyn
   vi.stubGlobal('fetch', request)
   expect(await nativeApi.transcribeAudio(new Blob(['wav']))).toEqual({ text: 'はい' })
   expect((request.mock.calls[0][1].body as FormData).get('language')).toBe('ja')
+  expect(idbAppendUsage).toHaveBeenCalledTimes(2)
+  expect(idbAppendUsage).toHaveBeenLastCalledWith(expect.objectContaining({ media: { kind: 'stt', bytes: 3 }, ok: true }))
 })
 
 it.each([
