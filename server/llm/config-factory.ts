@@ -1,3 +1,4 @@
+import { officialApiBase } from '../../shared/api-base.js'
 import { detectProvider, maskSecret } from 'mrcap-llm'
 import type { AppSettings, LLMProvider } from '../../shared/types.js'
 import { DEFAULT_DATA_DIR, readRawSettings } from '../storage/json-store.js'
@@ -41,7 +42,7 @@ export function detectProviderFromBaseUrl(
 
 function cleanUrl(url: string, fallback: string): string {
   const trimmed = url.trim() || fallback
-  return trimmed.replace(/\/+$/, '')
+  return officialApiBase(trimmed)
 }
 
 export function resolvePrimaryLLMConfig(

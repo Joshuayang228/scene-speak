@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react'
 import { ActionButton, InlineNotice, SelectField, TextField } from 'mrcap-ui'
-import type { UsageRecord } from '../../server/services/usage-ledger'
+import { Capacitor } from '@capacitor/core'
+import { idbReadUsage } from '../mobile/local-store'
+import type { UsageRecord } from '../../shared/usage'
 
 const fields = ['输入', '输出', '缓存读取', '缓存写入']
 const keyOf = (r: UsageRecord) => r.provider + ' / ' + r.model
@@ -43,9 +45,12 @@ export function UsagePanel() {
   useEffect(() => {
     const controller = new AbortController()
     setStatus('loading')
-    fetch('/api/usage/records', { signal: controller.signal }).then(async res => {
+    const records = Capacitor.isNativePlatform() ? idbReadUsage() : fetch('/api/usage/records', { signal: controller.signal }).then(async res => {
       const data = await res.json()
       if (!res.ok || !Array.isArray(data)) throw new Error()
+      return data
+    })
+    records.then(data => {
       if (!controller.signal.aborted) {
         setRecords(data)
         setStatus('ready')

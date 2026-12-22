@@ -29,10 +29,8 @@ describe('mrcap-ui & mrcap-llm enforcement gate', () => {
     expect(violations, formatMrcapGateViolations(violations)).toEqual([])
   })
 
-  it('服务端源码满足全部 mrcap-llm AST 安全门禁', () => {
-    const violations = auditMrcapLlm({
-      srcDir: 'server',
-    })
+  it('服务端与移动端源码满足全部 mrcap-llm AST 安全门禁', () => {
+    const violations = ['server', 'src/mobile'].flatMap(srcDir => auditMrcapLlm({ srcDir }))
     expect(violations, formatMrcapLlmGateViolations(violations)).toEqual([])
   })
 })

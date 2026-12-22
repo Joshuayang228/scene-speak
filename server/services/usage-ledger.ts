@@ -1,29 +1,10 @@
 import { readJsonOrDefault } from 'mrcap-data'
 import { resolve } from 'node:path'
 import type { LLMUsageReport } from 'mrcap-llm'
-import { z } from 'zod'
+import { usageRecord as record } from '../../shared/usage.js'
+export type { UsageRecord } from '../../shared/usage.js'
 import { DEFAULT_DATA_DIR, atomicWriteJson as writeJsonAtomic } from '../storage/json-store.js'
 
-const count = z.number().int().nonnegative()
-// 白名单同时约束写盘和历史文件回读，避免透传调用方额外附带的上下文。
-const record = z.object({
-  timestamp: z.iso.datetime(),
-  provider: z.string(),
-  model: z.string(),
-  caller: z.string().default('未分类'),
-  durationMs: count,
-  firstTokenMs: count.optional(),
-  ok: z.boolean(),
-  errorCode: z.string().optional(),
-  failoverUsed: z.boolean(),
-  usage: z.object({
-    promptTokens: count,
-    completionTokens: count,
-    cacheReadTokens: count.optional(),
-    cacheCreationTokens: count.optional(),
-  }).nullable(),
-})
-export type UsageRecord = z.infer<typeof record>
 const queues = new Map<string, Promise<void>>()
 
 async function load(file: string) {

@@ -1,9 +1,8 @@
-import { mediaFetch } from '../llm/media-base.js'
 import { randomUUID } from 'node:crypto'
 import fs from 'node:fs/promises'
 import path from 'node:path'
-import { buildTtsCacheKey, isDeepSeekMediaEndpoint, synthesizeSpeech as requestSpeech } from 'mrcap-llm/media'
-import { allowsKeylessConnection } from 'mrcap-llm'
+import { buildTtsCacheKey, synthesizeSpeech as requestSpeech } from 'mrcap-llm/media'
+import { allowsKeylessConnection, buildSpeechRequest } from 'mrcap-llm'
 import { loadTTSConfig } from '../llm/config-factory.js'
 import { DEFAULT_DATA_DIR, resolveSafeDataPath } from '../storage/json-store.js'
 
@@ -20,21 +19,9 @@ export async function synthesizeSpeech(
   const text = input.text.trim()
   if (!text) throw new Error('配音文本不能为空')
 
-  const config = await loadTTSConfig(dataDir)
-  const useDeepSeek = isDeepSeekMediaEndpoint(config.baseUrl)
-  const format: 'wav' | 'mp3' = useDeepSeek ? 'wav' : 'mp3'
-  const effectiveVoice = useDeepSeek
-    ? config.voice === 'tide'
-      ? 'tide'
-      : 'stella'
-    : config.voice || 'alloy'
-
-  const cacheKey = buildTtsCacheKey({
-    text,
-    model: useDeepSeek ? 'deepseek-tts' : config.model || 'tts-1',
-    voice: effectiveVoice,
-    format,
-  })
+  const config = { ...await loadTTSConfig(dataDir), exactBaseUrl: true }
+  const { model, voice, format } = buildSpeechRequest(config, text)
+  const cacheKey = buildTtsCacheKey({ text, model, voice, format })
   const fileName = `${cacheKey}.${format}`
   const filePath = resolveSafeDataPath(dataDir, 'audio', fileName)
 
@@ -54,7 +41,7 @@ export async function synthesizeSpeech(
   }
 
   // 旧音频按 v2 键离线复用。中台若改变默认音色或格式，禁止把新音频写到旧键下。
-  const audio = await requestSpeech(config, { text, voice: effectiveVoice, format, fetchImpl: mediaFetch(config.baseUrl) })
+  const audio = await requestSpeech(config, { text })
   if (audio.cacheKey !== cacheKey) throw new Error('配音缓存版本不匹配')
 
   await fs.mkdir(path.dirname(filePath), { recursive: true })

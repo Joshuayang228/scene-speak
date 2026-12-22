@@ -1,3 +1,8 @@
+import { officialApiBase } from '../../shared/api-base'
+import {
+  buildSpeechRequest, buildTranscriptionRequest, chatBuffered, detectProvider,
+  extractJsonString, listModels, maskSecret, patchStreamingWavBytes,
+} from 'mrcap-llm'
 import { CapacitorHttp } from '@capacitor/core'
 import { z, type ZodType } from 'zod'
 import scenarioMapRaw from '../../data/scenario_map.json'
@@ -37,6 +42,7 @@ import {
   type UpdateExpressionInput,
 } from '../../shared/types'
 import {
+  idbAppendUsage,
   idbReadAudio,
   idbReadSettings,
   idbReadTree,
@@ -66,18 +72,7 @@ function makeId(prefix: string): string {
 }
 
 function cleanUrl(url: string, fallback: string): string {
-  return (url.trim() || fallback).replace(/\/+$/, '')
-}
-
-function maskSecret(key: string): string {
-  const trimmed = key.trim()
-  if (!trimmed) return ''
-  if (trimmed.length <= 8) return '••••••••'
-  return `${trimmed.slice(0, 3)}••••${trimmed.slice(-4)}`
-}
-
-function isDeepSeekEndpoint(baseUrl: string): boolean {
-  return baseUrl.toLowerCase().includes('deepseek.com')
+  return officialApiBase(url.trim() || fallback)
 }
 
 /**
@@ -94,40 +89,6 @@ function base64ToUint8Array(input: string): Uint8Array {
   }
   return bytes
 }
-
-/**
- * 浏览器端纯 DataView 实现的流式 WAV 头部修正（修复 DeepSeek TTS 0xFFFFFFFF 占位长度）
- */
-function patchStreamingWavBytes(bytes: Uint8Array): Uint8Array {
-  if (bytes.byteLength < 44) return bytes
-  const ascii = (start: number, len: number) =>
-    String.fromCharCode(...bytes.slice(start, start + len))
-  if (ascii(0, 4) !== 'RIFF' || ascii(8, 4) !== 'WAVE') return bytes
-
-  const patched = new Uint8Array(bytes)
-  const view = new DataView(patched.buffer, patched.byteOffset, patched.byteLength)
-  view.setUint32(4, patched.byteLength - 8, true)
-
-  let offset = 12
-  while (offset + 8 <= patched.byteLength) {
-    const chunkId = String.fromCharCode(
-      patched[offset],
-      patched[offset + 1],
-      patched[offset + 2],
-      patched[offset + 3],
-    )
-    if (chunkId === 'data') {
-      view.setUint32(offset + 4, patched.byteLength - (offset + 8), true)
-      break
-    }
-    const chunkSize = view.getUint32(offset + 4, true)
-    if (chunkSize === 0xffffffff || offset + 8 + chunkSize > patched.byteLength) break
-    offset += 8 + chunkSize + (chunkSize % 2)
-  }
-  return patched
-}
-
-/* ==================== 确定性双视角投影 ==================== */
 
 function projectIntents(tree: TreeStoreData): IntentProjectionGroup[] {
   const groups = new Map<string, IntentProjectionGroup>()
@@ -190,15 +151,7 @@ interface ResolvedClientLlm {
 
 function resolveClientLlm(settings: AppSettings): ResolvedClientLlm {
   const baseUrl = cleanUrl(settings.llm.baseUrl, 'https://api.deepseek.com/v1')
-  const lower = baseUrl.toLowerCase()
-  const provider: 'openai' | 'gemini' | 'anthropic' =
-    settings.llm.provider !== 'auto'
-      ? settings.llm.provider
-      : lower.includes('anthropic.com')
-        ? 'anthropic'
-        : lower.includes('generativelanguage.googleapis.com')
-          ? 'gemini'
-          : 'openai'
+  const provider = detectProvider({ baseUrl, provider: settings.llm.provider })
   return {
     provider,
     baseUrl,
@@ -211,109 +164,29 @@ async function clientChatComplete(params: {
   config: ResolvedClientLlm
   messages: Array<{ role: 'system' | 'user' | 'assistant'; content: string }>
   temperature?: number
+  caller?: string
   jsonMode?: boolean
 }): Promise<string> {
   const { config, messages, temperature = 0.4, jsonMode = false } = params
-  if (!config.apiKey && !config.baseUrl.includes('localhost') && !config.baseUrl.includes('127.0.0.1')) {
-    throw new Error('请先在设置中配置模型 API Key')
-  }
-
-  if (config.provider === 'gemini') {
-    const sys = messages.filter((m) => m.role === 'system').map((m) => m.content).join('\n\n')
-    const contents = messages
-      .filter((m) => m.role !== 'system')
-      .map((m) => ({
-        role: m.role === 'assistant' ? 'model' : 'user',
-        parts: [{ text: m.content }],
-      }))
-    const body: Record<string, unknown> = {
-      contents,
-      generationConfig: {
-        temperature,
-        ...(jsonMode ? { responseMimeType: 'application/json' } : {}),
-      },
-    }
-    if (sys) body.systemInstruction = { parts: [{ text: sys }] }
-    const res = await fetch(
-      `${config.baseUrl}/models/${encodeURIComponent(config.model)}:generateContent?key=${encodeURIComponent(config.apiKey)}`,
-      {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(body),
-      },
-    )
-    if (!res.ok) throw new Error(`模型服务返回异常（HTTP ${res.status}）`)
-    const payload = (await res.json()) as {
-      candidates?: Array<{ content?: { parts?: Array<{ text?: string }> } }>
-    }
-    const text = payload.candidates?.[0]?.content?.parts?.[0]?.text?.trim()
-    if (!text) throw new Error('模型返回内容为空')
-    return text
-  }
-
-  if (config.provider === 'anthropic') {
-    const sys = messages.filter((m) => m.role === 'system').map((m) => m.content).join('\n\n')
-    const res = await fetch(`${config.baseUrl}/messages`, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'x-api-key': config.apiKey,
-        'anthropic-version': '2023-06-01',
-      },
-      body: JSON.stringify({
-        model: config.model,
-        max_tokens: 2048,
-        temperature,
-        ...(sys ? { system: sys } : {}),
-        messages: messages.filter((m) => m.role !== 'system'),
-      }),
-    })
-    if (!res.ok) throw new Error(`模型服务返回异常（HTTP ${res.status}）`)
-    const payload = (await res.json()) as { content?: Array<{ type: string; text?: string }> }
-    const text = payload.content?.find((c) => c.type === 'text')?.text?.trim()
-    if (!text) throw new Error('模型返回内容为空')
-    return text
-  }
-
-  const body: Record<string, unknown> = {
-    model: config.model,
+  const disableThinking = /deepseek\.com|bigmodel\.cn|dashscope\.aliyuncs\.com/i.test(config.baseUrl)
+  return chatBuffered({
+    config: {
+      ...config, exactBaseUrl: true, temperature,
+      ...(config.provider === 'anthropic' ? { maxTokens: 2048 } : {}),
+      ...(disableThinking ? { thinking: { type: 'disabled' as const } } : {}),
+    },
     messages,
-    temperature,
-  }
-  if (jsonMode) body.response_format = { type: 'json_object' }
-  if (/deepseek\.com|bigmodel\.cn|dashscope\.aliyuncs\.com/i.test(config.baseUrl)) {
-    body.thinking = { type: 'disabled' }
-  }
-
-  const headers: Record<string, string> = { 'Content-Type': 'application/json' }
-  if (config.apiKey) headers.Authorization = `Bearer ${config.apiKey}`
-
-  const res = await fetch(`${config.baseUrl}/chat/completions`, {
-    method: 'POST',
-    headers,
-    body: JSON.stringify(body),
+    caller: params.caller,
+    onUsage: params.caller ? report => idbAppendUsage(report).catch(() => {
+      console.warn('本地用量写入失败，请检查账本或设备存储空间')
+    }) : undefined,
+    responseFormat: jsonMode ? { type: 'json_object' } : undefined,
   })
-  if (!res.ok) throw new Error(`模型服务返回异常（HTTP ${res.status}）`)
-  const payload = (await res.json()) as {
-    choices?: Array<{ message?: { content?: string } }>
-  }
-  const text = payload.choices?.[0]?.message?.content?.trim()
-  if (!text) throw new Error('模型返回内容为空')
-  return text
-}
-
-function extractJsonString(raw: string): string {
-  const trimmed = raw.trim()
-  const fenced = trimmed.match(/```(?:json)?\s*([\s\S]*?)```/i)
-  if (fenced?.[1]) return fenced[1].trim()
-  const first = trimmed.indexOf('{')
-  const last = trimmed.lastIndexOf('}')
-  if (first !== -1 && last > first) return trimmed.slice(first, last + 1)
-  return trimmed
 }
 
 async function clientChatJson<T>(
   params: {
+    caller: string
     config: ResolvedClientLlm
     messages: Array<{ role: 'system' | 'user' | 'assistant'; content: string }>
     temperature?: number
@@ -546,6 +419,7 @@ export const nativeApi = {
       const learnedNames = tree.nodes.filter((n) => n.parentId !== null).map((n) => n.name)
       const pick = await clientChatJson(
         {
+          caller: '首页推荐',
           config,
           temperature: 0.3,
           messages: [
@@ -677,6 +551,7 @@ ${CHINESE_PLAIN_BASELINE}
     const config = resolveClientLlm(settings)
     const raw = await clientChatJson(
       {
+        caller: '表达拆解',
         config,
         temperature: 0.3,
         messages: [
@@ -794,6 +669,7 @@ ${CHINESE_PLAIN_BASELINE}
     const config = resolveClientLlm(settings)
     const langMeta = TARGET_LANGUAGE_META[settings.targetLanguage]
     const answer = await clientChatComplete({
+      caller: '卡片答疑',
       config,
       temperature: 0.4,
       messages: [
@@ -865,6 +741,7 @@ ${CHINESE_PLAIN_BASELINE}
       : `\n严格返回 JSON：{"expressions":[...]}`
     const result = await clientChatJson(
       {
+        caller: '场景生成',
         config,
         temperature: 0.5,
         messages: [
@@ -902,6 +779,7 @@ ${CHINESE_PLAIN_BASELINE}
     }))
     const suggestion = await clientChatJson(
       {
+        caller: '记一句',
         config,
         temperature: 0.4,
         messages: [
@@ -964,6 +842,7 @@ ${JSON.stringify(existingTreeSummary)}
     ])
     const plan = await clientChatJson(
       {
+        caller: '目录整理',
         config,
         temperature: 0.3,
         messages: [
@@ -1062,7 +941,7 @@ Strict conversation rules:
       messages.push({ role: 'user', content: payload.userUtterance })
     }
 
-    const reply = await clientChatComplete({ config, messages, temperature: 0.7 })
+    const reply = await clientChatComplete({ caller: '陪练回复', config, messages, temperature: 0.7 })
     return { reply, turnIndex: userTurns, suggestedEnd: userTurns >= 4 }
   },
 
@@ -1091,6 +970,7 @@ Strict conversation rules:
         : `【目标语种口语底线（${langMeta.label} · ${langMeta.nativeLabel}）】\n- 仅给出最自然地道的${langMeta.spokenHint}，避免生硬书面翻译。`
     return clientChatJson(
       {
+        caller: '陪练复盘',
         config,
         temperature: 0.3,
         messages: [
@@ -1121,13 +1001,10 @@ ${CHINESE_PLAIN_BASELINE}
     const settings = await idbReadSettings()
     const baseUrl = cleanUrl(settings.tts.baseUrl || settings.llm.baseUrl, 'https://api.deepseek.com/v1')
     const apiKey = (settings.tts.apiKey || settings.llm.apiKey).trim()
-    const useDeepSeek = isDeepSeekEndpoint(baseUrl)
-    const voice = useDeepSeek
-      ? settings.tts.voice === 'tide'
-        ? 'tide'
-        : 'stella'
-      : settings.tts.voice.trim() || 'alloy'
-    const format = useDeepSeek ? 'wav' : 'mp3'
+    const request = buildSpeechRequest({
+      baseUrl, exactBaseUrl: true, model: settings.tts.model.trim(), voice: settings.tts.voice.trim(),
+    }, cleanText)
+    const { voice, format } = request
     const cacheKey = `v3|${settings.targetLanguage}|${cleanText}|${voice}|${format}`
 
     const existingUrl = audioBlobUrlCache.get(cacheKey)
@@ -1147,29 +1024,9 @@ ${CHINESE_PLAIN_BASELINE}
       Authorization: `Bearer ${apiKey}`,
     }
 
-    const res = useDeepSeek
-      ? await CapacitorHttp.post({
-          url: `${baseUrl}/tools/tts`,
-          headers,
-          data: {
-            text: cleanText,
-            voice_id: voice,
-            format: 'wav',
-            filter_markdown: true,
-          },
-          responseType: 'arraybuffer',
-        })
-      : await CapacitorHttp.post({
-          url: `${baseUrl}/audio/speech`,
-          headers,
-          data: {
-            model: settings.tts.model.trim() || 'tts-1',
-            input: cleanText,
-            voice,
-            response_format: 'mp3',
-          },
-          responseType: 'arraybuffer',
-        })
+    const res = await CapacitorHttp.post({
+      url: request.url, headers, data: request.body, responseType: 'arraybuffer',
+    })
 
     if (res.status < 200 || res.status >= 300) {
       throw new Error(`语音合成失败（HTTP ${res.status}）`)
@@ -1180,9 +1037,9 @@ ${CHINESE_PLAIN_BASELINE}
     const rawBytes = base64ToUint8Array(res.data)
     if (rawBytes.byteLength === 0) throw new Error('语音合成返回空音频')
 
-    const finalBytes = useDeepSeek ? patchStreamingWavBytes(rawBytes) : rawBytes
+    const finalBytes = format === 'wav' ? patchStreamingWavBytes(rawBytes) : rawBytes
     const blob = new Blob([finalBytes as BlobPart], {
-      type: useDeepSeek ? 'audio/wav' : 'audio/mpeg',
+      type: format === 'wav' ? 'audio/wav' : 'audio/mpeg',
     })
     await idbWriteAudio(cacheKey, blob)
     const url = URL.createObjectURL(blob)
@@ -1196,14 +1053,10 @@ ${CHINESE_PLAIN_BASELINE}
     const apiKey = (settings.stt.apiKey || settings.llm.apiKey).trim()
     if (!apiKey) throw new Error('请先在设置中配置 API Key 以启用语音识别')
 
-    const useDeepSeek = isDeepSeekEndpoint(baseUrl)
-    const form = new FormData()
-    form.append('file', audioBlob, 'speech.wav')
-    if (!useDeepSeek) {
-      form.append('model', settings.stt.model.trim() || 'whisper-1')
-      form.append('language', TARGET_LANGUAGE_META[settings.targetLanguage].sttCode)
-    }
-    const endpoint = useDeepSeek ? `${baseUrl}/tools/asr` : `${baseUrl}/audio/transcriptions`
+    const { url: endpoint, form } = buildTranscriptionRequest(
+      { baseUrl, exactBaseUrl: true, model: settings.stt.model.trim() },
+      audioBlob, 'speech.wav', TARGET_LANGUAGE_META[settings.targetLanguage].sttCode,
+    )
     const res = await fetch(endpoint, {
       method: 'POST',
       headers: { Authorization: `Bearer ${apiKey}` },
@@ -1279,32 +1132,9 @@ ${CHINESE_PLAIN_BASELINE}
       ...incoming,
       llm: { ...incoming.llm, apiKey: resolvedKey },
     })
-    if (config.provider === 'gemini') {
-      const res = await fetch(`${config.baseUrl}/models?key=${encodeURIComponent(config.apiKey)}`)
-      if (!res.ok) throw new Error(`获取模型列表失败（HTTP ${res.status}）`)
-      const payload = (await res.json()) as { models?: Array<{ name?: string }> }
-      return {
-        models: (payload.models ?? [])
-          .map((m) => (m.name ?? '').replace(/^models\//, '').trim())
-          .filter(Boolean)
-          .sort(),
-      }
-    }
-    const headers: Record<string, string> = {}
-    if (config.apiKey) headers.Authorization = `Bearer ${config.apiKey}`
-    if (config.provider === 'anthropic') {
-      headers['x-api-key'] = config.apiKey
-      headers['anthropic-version'] = '2023-06-01'
-    }
-    const res = await fetch(`${config.baseUrl}/models`, { headers })
-    if (!res.ok) throw new Error(`获取模型列表失败（HTTP ${res.status}）`)
-    const payload = (await res.json()) as { data?: Array<{ id?: string }> }
-    return {
-      models: (payload.data ?? [])
-        .map((m) => (m.id ?? '').trim())
-        .filter(Boolean)
-        .sort(),
-    }
+    const result = await listModels({ ...config, exactBaseUrl: true })
+    if (!result.ok) throw new Error(result.error)
+    return { models: result.models.sort() }
   },
 
   importTree: async (tree: TreeStoreData) => {

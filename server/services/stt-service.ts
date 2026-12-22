@@ -1,4 +1,3 @@
-import { mediaFetch } from '../llm/media-base.js'
 import { allowsKeylessConnection } from 'mrcap-llm'
 import { TARGET_LANGUAGE_META } from '../../shared/types.js'
 import { loadSTTConfig } from '../llm/config-factory.js'
@@ -19,8 +18,7 @@ export async function transcribeAudio(
     throw new Error('请先在设置中配置 STT 语音识别 API Key（或复用主模型 API Key）')
   }
 
-  return requestTranscript(config, {
-    fetchImpl: mediaFetch(config.baseUrl),
+  return requestTranscript({ ...config, exactBaseUrl: true }, {
     bytes: input.buffer,
     mimeType: input.mimeType,
     fileName: input.fileName,

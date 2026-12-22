@@ -70,3 +70,6 @@ npm run test:visual
 - 点单评测经过场景生成 Agent、中台 JSON 解析与用量账本，模拟模型响应。只检查指定首句模式、四轮数量和重复，包含“表达喜好代替点单”的反例。不能据此判断真实模型质量。
 - Web 服务端语音由 mrcap-llm/media 处理，保留原有完整接口前缀和本地文件缓存。安卓独立运行时仍使用 CapacitorHttp、IndexedDB 和原生二进制传输，需单独真机验收。
 - mrcap-data 负责路径边界、设置与用量记录的缺省读取和 JSON 原子写入。场景树的首次建档、语种锁、队列和 Schema 保留在应用中。
+
+- 移动端消费 mrcap-llm 主出口的完整响应、语音请求与 WAV 修复，保留 CapacitorHttp 二进制传输。测试用模拟桥核对 v3 音频缓存键、代理路径与识别语言。
+- `tests/visual/native-usage.spec.ts` 在 Chromium 的触屏项目中模拟 Android 平台，使用隔离 IndexedDB 和模拟响应，验证跨刷新累计与 Web 接口隔离。该检查不覆盖真机网络、麦克风或实际模型质量。

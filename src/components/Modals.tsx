@@ -19,6 +19,7 @@ import { api, exportJsonBackup, playSpeechText } from '../services/api'
 import { APP_VERSION } from '../services/update-checker'
 import { APP_ICONS } from '../shared/icon-registry'
 import {
+  isDeepSeekMediaEndpoint,
   detectPresetIdFromBaseUrl,
   PROVIDER_PRESET_GROUPS,
   PROVIDER_PRESETS,
@@ -706,7 +707,7 @@ export function SettingsModal({ onClose }: { onClose: () => void }) {
 
   const currentPresetId = detectPresetIdFromBaseUrl(form.llm.baseUrl)
   const effectiveTtsBaseUrl = (form.tts.baseUrl || form.llm.baseUrl || '').toLowerCase()
-  const isDeepSeekTts = effectiveTtsBaseUrl.includes('deepseek.com')
+  const isDeepSeekTts = isDeepSeekMediaEndpoint(effectiveTtsBaseUrl)
 
   function handlePresetChange(presetId: string) {
     if (!form) return

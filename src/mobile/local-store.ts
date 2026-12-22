@@ -1,3 +1,5 @@
+import type { LLMUsageReport } from 'mrcap-llm'
+import { usageRecord } from '../../shared/usage'
 import {
   AppSettingsSchema,
   TreeStoreDataSchema,
@@ -162,5 +164,27 @@ export async function idbWriteAudio(cacheKey: string, blob: Blob): Promise<void>
     tx.objectStore(AUDIO_STORE).put(blob, cacheKey)
     tx.oncomplete = () => resolve()
     tx.onerror = () => reject(tx.error ?? new Error('写入本地音频缓存失败'))
+  })
+}
+
+export async function idbReadUsage() {
+  return usageRecord.array().parse((await kvGet<unknown>('usage')) ?? [])
+}
+
+// 并发生成可能同时完成。将读、追加与裁剪放进同一个事务，避免后写覆盖前一笔。
+export async function idbAppendUsage(report: LLMUsageReport) {
+  const row = usageRecord.parse({ ...report, timestamp: new Date().toISOString() })
+  const db = await openDb()
+  await new Promise<void>((resolve, reject) => {
+    const tx = db.transaction(KV_STORE, 'readwrite')
+    const store = tx.objectStore(KV_STORE)
+    const req = store.get('usage')
+    req.onsuccess = () => {
+      const rows = usageRecord.array().safeParse(req.result ?? [])
+      if (!rows.success) return tx.abort()
+      store.put([...rows.data.slice(-1999), row], 'usage')
+    }
+    tx.oncomplete = () => resolve()
+    tx.onabort = () => reject(tx.error ?? new Error('本地账本写入失败'))
   })
 }
