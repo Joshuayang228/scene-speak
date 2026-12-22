@@ -1,29 +1,16 @@
-import { readJsonOrDefault } from 'mrcap-data'
+import { createJsonLog } from 'mrcap-data'
 import { resolve } from 'node:path'
 import type { UsageEvent } from '../../shared/usage.js'
 import { usageRecord as record } from '../../shared/usage.js'
 export type { UsageRecord } from '../../shared/usage.js'
-import { DEFAULT_DATA_DIR, atomicWriteJson as writeJsonAtomic } from '../storage/json-store.js'
+import { DEFAULT_DATA_DIR } from '../storage/json-store.js'
 
-const queues = new Map<string, Promise<void>>()
-
-async function load(file: string) {
-  return record.array().parse(await readJsonOrDefault<unknown>(file, () => []))
+function ledger(dir: string) {
+  return createJsonLog(resolve(dir, 'usage.json'), 2000, value => record.parse(value))
 }
 
-// 原子替换不能防止两个请求读到同一旧版本。单进程内按文件串行，失败不阻塞后续请求。
 export function appendUsage(report: UsageEvent, dir = DEFAULT_DATA_DIR) {
-  const file = resolve(dir, 'usage.json')
-  const timestamp = new Date().toISOString()
-  const tail: Promise<void> = (queues.get(file) ?? Promise.resolve()).catch(() => {}).then(async () => {
-    const records = await load(file)
-    records.push(record.parse({ ...report, timestamp }))
-    await writeJsonAtomic(file, records.slice(-2000))
-  }).finally(() => {
-    if (queues.get(file) === tail) queues.delete(file)
-  })
-  queues.set(file, tail)
-  return tail
+  return ledger(dir).append({ ...report, timestamp: new Date().toISOString() })
 }
 
 export function observeUsage(dir: string) {
@@ -33,9 +20,7 @@ export function observeUsage(dir: string) {
 }
 
 export async function readUsage(dir = DEFAULT_DATA_DIR) {
-  const file = resolve(dir, 'usage.json')
-  await queues.get(file)
-  return load(file)
+  return ledger(dir).read()
 }
 
 export async function summarizeUsage(dir = DEFAULT_DATA_DIR) {
