@@ -1,4 +1,4 @@
-import { readFile } from 'node:fs/promises'
+import { readJsonOrDefault } from 'mrcap-data'
 import { resolve } from 'node:path'
 import type { LLMUsageReport } from 'mrcap-llm'
 import { z } from 'zod'
@@ -27,12 +27,7 @@ export type UsageRecord = z.infer<typeof record>
 const queues = new Map<string, Promise<void>>()
 
 async function load(file: string) {
-  try {
-    return record.array().parse(JSON.parse(await readFile(file, 'utf8')))
-  } catch (error) {
-    if ((error as NodeJS.ErrnoException).code === 'ENOENT') return []
-    throw error
-  }
+  return record.array().parse(await readJsonOrDefault<unknown>(file, () => []))
 }
 
 // 原子替换不能防止两个请求读到同一旧版本。单进程内按文件串行，失败不阻塞后续请求。

@@ -12,11 +12,11 @@ describe('mrcap-ui & mrcap-llm enforcement gate', () => {
   it('中台依赖标签、锁文件和本地安装版本一致', () => {
     const manifest = JSON.parse(readFileSync('package.json', 'utf8'))
     const lock = JSON.parse(readFileSync('package-lock.json', 'utf8')).packages
-    for (const pkgName of ['mrcap-ui', 'mrcap-llm'] as const) {
+    for (const pkgName of ['mrcap-ui', 'mrcap-llm', 'mrcap-data', 'mrcap-eval'] as const) {
       const installed = JSON.parse(readFileSync(`node_modules/${pkgName}/package.json`, 'utf8'))
-      const spec = manifest.dependencies[pkgName]
+      const spec = manifest.dependencies[pkgName] ?? manifest.devDependencies[pkgName]
       expect(spec).toBe(`github:Joshuayang228/${pkgName}#v${installed.version}`)
-      expect(lock[''].dependencies[pkgName]).toBe(spec)
+      expect(lock[''].dependencies[pkgName] ?? lock[''].devDependencies[pkgName]).toBe(spec)
       expect(lock[`node_modules/${pkgName}`].version).toBe(installed.version)
     }
   })

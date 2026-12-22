@@ -28,7 +28,7 @@ import {
   updateExpressionContent,
   updateExpressionMastery,
 } from '../server/services/tree-service.js'
-import { buildTtsCacheKey, patchStreamingWavHeader } from '../server/services/tts-service.js'
+import { buildTtsCacheKey, patchStreamingWavHeader } from 'mrcap-llm/media'
 import {
   readScenarioMap,
   readTreeData,

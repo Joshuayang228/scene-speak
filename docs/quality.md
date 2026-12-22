@@ -63,3 +63,10 @@ npm run test:visual
 
 基准位于 `tests/visual/baseline`，三组视口为 desktop 1080×820、narrow 340×820、touch 390×820，DPR 均为 1。常规检查只读基准，差异图见 `test-results/`。先核对原图、实际图与差异图。确认设计改动后，在刚构建的产物上运行 `npx playwright test --project=narrow --update-snapshots=changed`，按需替换项目名。新增截图使用 `--update-snapshots=missing`。逐张检查 Git 变更并重跑常规检查，避免把无关变化写入基准。
 截图记录指定视口内的状态。新增长页面或内部滚动容器时，需显式滚到目标内容再截图，首屏通过无法证明下方布局正确。
+
+## 中台回归范围
+
+- `npm test` 覆盖四个中台包的安装版本，语音协议与旧缓存、数据损坏保护和固定点单评测。用 `npm test -- tests/scene-eval.test.ts` 可单跑评测。
+- 点单评测经过场景生成 Agent、中台 JSON 解析与用量账本，模拟模型响应。只检查指定首句模式、四轮数量和重复，包含“表达喜好代替点单”的反例。不能据此判断真实模型质量。
+- Web 服务端语音由 mrcap-llm/media 处理，保留原有完整接口前缀和本地文件缓存。安卓独立运行时仍使用 CapacitorHttp、IndexedDB 和原生二进制传输，需单独真机验收。
+- mrcap-data 负责路径边界、设置与用量记录的缺省读取和 JSON 原子写入。场景树的首次建档、语种锁、队列和 Schema 保留在应用中。

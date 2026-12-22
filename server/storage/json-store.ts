@@ -1,6 +1,6 @@
 import fs from 'node:fs/promises'
 import path from 'node:path'
-import { writeJsonAtomic as atomicWriteJson } from 'mrcap-data'
+import { readJsonOrDefault, resolveSafeDataPath as safePath, writeJsonAtomic as atomicWriteJson } from 'mrcap-data'
 import {
   AppSettingsSchema,
   ScenarioMapSchema,
@@ -21,13 +21,11 @@ import {
 export const DEFAULT_DATA_DIR = path.resolve(process.cwd(), 'data')
 
 export function resolveSafeDataPath(baseDir: string, ...segments: string[]): string {
-  const root = path.resolve(baseDir)
-  const target = path.resolve(root, ...segments)
-  const relative = path.relative(root, target)
-  if (relative.startsWith('..') || path.isAbsolute(relative)) {
+  try {
+    return safePath(baseDir, ...segments)
+  } catch {
     throw new Error('非法文件路径访问')
   }
-  return target
 }
 
 // 复用原子写盘，语言锁、Schema 和旧调用入口保留在应用层。
@@ -126,20 +124,8 @@ export async function readScenarioMap(dataDir: string = DEFAULT_DATA_DIR): Promi
 
 export async function readRawSettings(dataDir: string = DEFAULT_DATA_DIR): Promise<AppSettings> {
   const filePath = resolveSafeDataPath(dataDir, 'settings.json')
-  try {
-    const raw = await fs.readFile(filePath, 'utf-8')
-    return AppSettingsSchema.parse(JSON.parse(raw))
-  } catch (err: unknown) {
-    if ((err as NodeJS.ErrnoException)?.code === 'ENOENT') {
-      return AppSettingsSchema.parse({
-        llm: {},
-        auxLlm: {},
-        tts: {},
-        stt: {},
-      })
-    }
-    throw err
-  }
+  const raw = await readJsonOrDefault<unknown>(filePath, () => ({ llm: {}, auxLlm: {}, tts: {}, stt: {} }))
+  return AppSettingsSchema.parse(raw)
 }
 
 export async function writeRawSettings(
