@@ -60,3 +60,7 @@
 ## 主题选择器同步
 
 设置页接入 mrcap-ui v0.9.0 紧凑主题选择器，新增窄屏文字、触控高度、回车选择与点击恢复检查。
+
+### 2026-12-24 · 用量面板回接 mrcap-kit
+
+- 【完成】使用 `mrcap-kit@0.3.1` 的 `mrcap-kit/settings-source`（`renderSettingsSource`）渲染 `src/components/UsagePanel.tsx`，新增纯类型转发文件 `server/usage-ledger.ts` 对接 `shared/usage.ts`；`Modals.tsx` 改用模块级稳定引用按 `Capacitor.isNativePlatform()` 注入 `idbReadUsage`（Web 走默认），并在 `tests/foundation-gate.test.ts` 与 `docs/quality.md` 补齐单文件一致门禁及升级边界说明。

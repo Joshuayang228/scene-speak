@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
+import { renderSettingsSource } from 'mrcap-kit/settings-source'
 import { auditMrcapLlm, formatMrcapLlmGateViolations } from 'mrcap-llm/gate'
 import { auditMrcapUi, formatMrcapGateViolations } from 'mrcap-ui/gate'
 
@@ -12,7 +13,7 @@ describe('mrcap-ui & mrcap-llm enforcement gate', () => {
   it('中台依赖标签、锁文件和本地安装版本一致', () => {
     const manifest = JSON.parse(readFileSync('package.json', 'utf8'))
     const lock = JSON.parse(readFileSync('package-lock.json', 'utf8')).packages
-    for (const pkgName of ['mrcap-ui', 'mrcap-llm', 'mrcap-data', 'mrcap-eval'] as const) {
+    for (const pkgName of ['mrcap-ui', 'mrcap-llm', 'mrcap-data', 'mrcap-eval', 'mrcap-kit'] as const) {
       const installed = JSON.parse(readFileSync(`node_modules/${pkgName}/package.json`, 'utf8'))
       const spec = manifest.dependencies[pkgName] ?? manifest.devDependencies[pkgName]
       expect(spec).toBe(`github:Joshuayang228/${pkgName}#v${installed.version}`)
@@ -32,5 +33,16 @@ describe('mrcap-ui & mrcap-llm enforcement gate', () => {
   it('服务端与移动端源码满足全部 mrcap-llm AST 安全门禁', () => {
     const violations = ['server', 'src/mobile'].flatMap(srcDir => auditMrcapLlm({ srcDir }))
     expect(violations, formatMrcapLlmGateViolations(violations)).toEqual([])
+  })
+
+  // 仅受管 UsagePanel，与固定版本 mrcap-kit 源逐字一致（CRLF 等价）；不强制同步另外两份模板文件。
+  it('UsagePanel 与固定版本 mrcap-kit 源一致', () => {
+    const manifest = JSON.parse(readFileSync('package.json', 'utf8'))
+    const path = 'src/components/UsagePanel.tsx'
+    const { files } = renderSettingsSource({ appName: manifest.name })
+    const expected = files.find(entry => entry.path === path)
+    expect(expected).toBeDefined()
+    const normalize = (text: string) => text.replace(/\r\n/g, '\n')
+    expect(normalize(readFileSync(path, 'utf8'))).toBe(normalize(expected!.content))
   })
 })

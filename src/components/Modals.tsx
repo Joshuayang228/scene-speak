@@ -1,4 +1,6 @@
-import { UsagePanel } from './UsagePanel'
+import { Capacitor } from '@capacitor/core'
+import { idbReadUsage } from '../mobile/local-store'
+import { UsagePanel, type UsageRecordsLoader } from './UsagePanel'
 import { useEffect, useState, type ChangeEvent } from 'react'
 import {
   CEFR_INTENT_META,
@@ -44,6 +46,14 @@ const Loader2 = APP_ICONS.loading
 const PlayIcon = APP_ICONS.playAudio
 const Sparkles = APP_ICONS.recommend
 const X = APP_ICONS.close
+
+/**
+ * 背景：UsagePanel 已回接至 mrcap-kit 唯一维护源，不再在组件内直接耦合原生/Web 分流。
+ * 设计意图：以模块级稳定引用封装 idbReadUsage，避免 SettingsModal 表单交互重渲染时触发
+ *           UsagePanel 取消并重复拉取记录，同时隔离 UsageRecordsLoader 的 AbortSignal 参数位。
+ * 关键约束：仅原生平台注入；Web 端必须传 undefined 以沿用默认 /api/usage/records 读取逻辑。
+ */
+const loadNativeUsageRecords: UsageRecordsLoader = () => idbReadUsage()
 
 /* ======================== 点亮新场景确认弹窗（支持单场景与地图多选批量生成） ======================== */
 export function LightUpScenarioModal({
@@ -1252,7 +1262,9 @@ export function SettingsModal({ onClose }: { onClose: () => void }) {
           </SettingCard>
         </SettingGroup>
 
-        <SettingCard><UsagePanel /></SettingCard>
+        <SettingCard>
+          <UsagePanel loadRecords={Capacitor.isNativePlatform() ? loadNativeUsageRecords : undefined} />
+        </SettingCard>
 
         {/* 学习体系与科学依据（默认折叠，单一事实源直读 CEFR 与英汉对比语言学常量） */}
         <SettingGroup title="学习体系与科学依据">

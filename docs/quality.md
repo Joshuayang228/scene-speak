@@ -81,7 +81,8 @@ npm run test:visual
 
 ## 中台回归范围
 
-- `npm test` 覆盖四个中台包的安装版本，语音协议与旧缓存、数据损坏保护和固定点单评测。用 `npm test -- tests/scene-eval.test.ts` 可单跑评测。
+- `npm test` 覆盖五个中台包（`mrcap-ui`、`mrcap-llm`、`mrcap-data`、`mrcap-eval`、`mrcap-kit`）的安装版本，语音协议与旧缓存、数据损坏保护、固定点单评测与 `UsagePanel` 模板一致性门禁。用 `npm test -- tests/scene-eval.test.ts` 可单跑评测。
+- **Kit 用量面板同步与边界**：`src/components/UsagePanel.tsx` 由固定版本 `mrcap-kit/settings-source` 的 `renderSettingsSource({ appName })` 渲染，并由 `tests/foundation-gate.test.ts` 仅对该文件做逐字一致性校验（允许 CRLF）。`src/components/Modals.tsx` 通过模块级稳定引用按 `Capacitor.isNativePlatform()` 注入 `idbReadUsage`，Web 端留空走默认 `/api/usage/records`。不同步 Kit 的 `SettingsModal.tsx`（保留本仓多语言、语音与学习体系设置）和服务端 `server/usage-ledger.ts` 实现（本仓实现仍在 `server/services/usage-ledger.ts`）；根目录 `server/usage-ledger.ts` 仅作 `shared/usage.ts` 的纯类型转发以兼容模板导入，禁止添加服务端运行依赖。升级 `mrcap-kit` 时：同步更新 `package.json` 与 `package-lock.json` 标签并安装 → 用 `renderSettingsSource({ appName })` 重新渲染覆盖 `src/components/UsagePanel.tsx` → 核对 `Modals.tsx` 的 `loadRecords` 注入契约与单价/估价/语音展示无变化 → 跑 `npm test` 与 `npm run test:visual`（不擅改截图基准）。
 - 点单评测经过场景生成 Agent、中台 JSON 解析与用量账本，模拟模型响应。检查点单、尺寸、打包与付款的固定表达模式、四轮数量和规范化重复。对比基线时同时核对质量退步和输入、输出 Token 差值。模拟数字仅用于验证计量链路，不能说明真实模型质量或费用。
 - Web 服务端语音由 mrcap-llm/media 处理，保留原有完整接口前缀和本地文件缓存。安卓独立运行时仍使用 CapacitorHttp、IndexedDB 和原生二进制传输，需单独真机验收。
 - mrcap-data 负责路径边界、设置与用量记录的缺省读取和 JSON 原子写入。场景树的首次建档、语种锁、队列和 Schema 保留在应用中。

@@ -1,8 +1,6 @@
 import { useEffect, useState } from 'react'
 import { ActionButton, InlineNotice, SelectField, TextField } from 'mrcap-ui'
-import { Capacitor } from '@capacitor/core'
-import { idbReadUsage } from '../mobile/local-store'
-import type { UsageRecord } from '../../shared/usage'
+import type { UsageRecord } from '../../server/usage-ledger'
 
 const fields = ['输入', '输出', '缓存读取', '缓存写入']
 const keyOf = (r: UsageRecord) => r.vendor
@@ -46,7 +44,22 @@ export function estimate(row: UsageRecord, rates: string[]) {
   return sum / 1_000_000
 }
 
-export function UsagePanel() {
+export type UsageRecordsLoader = (signal: AbortSignal) => Promise<UsageRecord[]>
+
+export interface UsagePanelProps {
+  /** 可选且稳定的记录读取函数（变更引用会中断旧请求并重新读取）；未传时默认请求 `/api/usage/records`。 */
+  loadRecords?: UsageRecordsLoader
+}
+
+async function fetchUsageRecords(signal: AbortSignal): Promise<UsageRecord[]> {
+  const res = await fetch('/api/usage/records', { signal })
+  if (!res.ok) throw new Error()
+  const data: unknown = await res.json()
+  if (!Array.isArray(data)) throw new Error()
+  return data as UsageRecord[]
+}
+
+export function UsagePanel({ loadRecords }: UsagePanelProps = {}) {
   const [records, setRecords] = useState<UsageRecord[]>([])
   const [status, setStatus] = useState('loading')
   const [refresh, reload] = useState(0)
@@ -55,22 +68,26 @@ export function UsagePanel() {
   const [model, setModel] = useState('')
   const [rates, setRates] = useState<string[]>([])
   const [note, setNote] = useState('')
+  const loader = loadRecords ?? fetchUsageRecords
   useEffect(() => {
+    let active = true
     const controller = new AbortController()
     setStatus('loading')
-    const records = Capacitor.isNativePlatform() ? idbReadUsage() : fetch('/api/usage/records', { signal: controller.signal }).then(async res => {
-      const data = await res.json()
-      if (!res.ok || !Array.isArray(data)) throw new Error()
-      return data
-    })
-    records.then(data => {
-      if (!controller.signal.aborted) {
+    ;(async () => {
+      const data = await loader(controller.signal)
+      if (!Array.isArray(data)) throw new Error()
+      if (active && !controller.signal.aborted) {
         setRecords(data)
         setStatus('ready')
       }
-    }).catch(() => { if (!controller.signal.aborted) setStatus('error') })
-    return () => controller.abort()
-  }, [refresh])
+    })().catch(() => {
+      if (active && !controller.signal.aborted) setStatus('error')
+    })
+    return () => {
+      active = false
+      controller.abort()
+    }
+  }, [refresh, loader])
 
   const rows = records.filter(r => (!date || dateOf(new Date(r.timestamp)) === date)
     && (!caller || r.caller === caller) && (!model || keyOf(r) === model)).reverse()
